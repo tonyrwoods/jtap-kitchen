@@ -48,7 +48,7 @@ export default async function(req) {
     }
     // The deposit is optional, so a guest may add it to an already-confirmed
     // reservation as well as pay it while the reservation is pending.
-    if (!["Pending Payment", "Confirmed", "Pending"].includes(reservation.status)) {
+    if (!["Pending Payment", "Pending Approval", "Confirmed", "Pending"].includes(reservation.status)) {
       return Response.json({ error: "This reservation is no longer eligible for deposit checkout." }, { status: 400 });
     }
 
@@ -60,7 +60,9 @@ export default async function(req) {
     }
 
     const depositPerGuest = Number(settings.reservation_deposit_amount) || 10;
-    const deposit = depositPerGuest * (Number(reservation.party_size) || 1);
+    // Large parties also pay the non-refundable booking fee up front.
+    const largePartyFee = Number(reservation.large_party_fee) || 0;
+    const deposit = largePartyFee + depositPerGuest * (Number(reservation.party_size) || 1);
     if (deposit < 0.5) {
       return Response.json({ error: "Deposit amount too low" }, { status: 400 });
     }
@@ -69,7 +71,9 @@ export default async function(req) {
     params.set("mode", "payment");
     params.set("line_items[0][price_data][currency]", "usd");
     params.set("line_items[0][price_data][unit_amount]", String(Math.round(deposit * 100)));
-    params.set("line_items[0][price_data][product_data][name]", `JTAP Kitchen Reservation Deposit — Party of ${reservation.party_size}`);
+    params.set("line_items[0][price_data][product_data][name]", largePartyFee > 0
+      ? `JTAP Kitchen Large Party Booking Fee & Deposit — Party of ${reservation.party_size}`
+      : `JTAP Kitchen Reservation Deposit — Party of ${reservation.party_size}`);
     params.set("line_items[0][quantity]", "1");
     params.set("client_reference_id", reservationId);
     params.set("metadata[reservation_id]", reservationId);

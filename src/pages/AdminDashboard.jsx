@@ -66,7 +66,7 @@ const TAB_GROUPS = [
   { label: "System", tabs: ["Changelog"] },
 ];
 const TABS = TAB_GROUPS.flatMap(g => g.tabs);
-const STATUSES = ["Pending", "Confirmed", "Cancelled", "Completed", "No-Show"];
+const STATUSES = ["Pending", "Pending Payment", "Pending Approval", "Confirmed", "Cancelled", "Completed", "No-Show"];
 const CATEGORIES = ["Brunch", "Brunch Sides", "Appetizers", "Salads & Sandwiches", "Entrees", "Lunch", "Lunch Sides", "Sides", "Desserts", "Beverages", "Drinks", "Sports Menu", "Happy Hour"];
 
 function StatCard({ icon: Icon, label, value, color }) {
@@ -86,6 +86,7 @@ function StatCard({ icon: Icon, label, value, color }) {
 function StatusBadge({ status }) {
   const colors = {
     Pending: "bg-yellow-100 text-yellow-800",
+    "Pending Approval": "bg-amber-100 text-amber-800",
     Confirmed: "bg-green-100 text-green-800",
     Cancelled: "bg-red-100 text-red-800",
     Completed: "bg-blue-100 text-blue-800",
@@ -302,8 +303,13 @@ export default function AdminDashboard() {
   const liquorSortPrice = (i) => Number(i.price) || Number(i.price_half_pour) || Number(i.price_full_pour) || Number(i.price_bottle) || 0;
 
   const updateResStatus = async (id, status) => {
+    const previous = reservations.find(r => r.id === id);
     await base44.entities.Reservation.update(id, { status });
     setReservations(prev => prev.map(r => r.id === id ? { ...r, status } : r));
+    // Approving a large party confirms the booking — let the guest know.
+    if (status === "Confirmed" && previous?.status === "Pending Approval") {
+      base44.functions.invoke("sendReservationConfirmation", { entity_id: id, force: true }).catch(() => {});
+    }
   };
 
 

@@ -134,4 +134,4 @@ export function overlappingCovers(reservations, reqMinutes, durationMinutes) {
 
 // Reservation statuses that still hold seats. Cancelled and Completed parties
 // no longer consume capacity.
-export const ACTIVE_STATUSES = ['Confirmed', 'Pending', 'Pending Payment'];
+export const ACTIVE_STATUSES = ['Confirmed', 'Pending', 'Pending Payment', 'Pending Approval'];

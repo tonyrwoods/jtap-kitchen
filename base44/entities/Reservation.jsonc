@@ -36,6 +36,7 @@
       "enum": [
         "Pending",
         "Pending Payment",
+        "Pending Approval",
         "Confirmed",
         "Cancelled",
         "Completed",
@@ -91,6 +92,11 @@
     "deposit_amount": {
       "type": "number",
       "title": "Deposit Amount (USD)"
+    },
+    "large_party_fee": {
+      "type": "number",
+      "title": "Large Party Non-Refundable Fee (USD)",
+      "description": "Portion of the amount paid up front that is non-refundable (parties over 25 guests)."
     },
     "deposit_status": {
       "type": "string",

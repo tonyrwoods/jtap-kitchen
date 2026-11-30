@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Calendar, Clock, Users, MessageSquare, ChevronLeft, ChevronRight, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 import GuaranteeDepositCard from "@/components/reservations/GuaranteeDepositCard";
+import LargePartyPaymentCard from "@/components/reservations/LargePartyPaymentCard";
 import ConsentLinks from "@/components/ConsentLinks";
 import SmsOptInField from "@/components/SmsOptInField";
 import { getHolidayClosureForDate } from "@/lib/holidayClosures";
@@ -136,6 +137,7 @@ export default function ReservationModal({ open, onClose, prefill }) {
   const [special, setSpecial] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [depositOffer, setDepositOffer] = useState(null);
+  const [largeParty, setLargeParty] = useState(null);
 
   useEffect(() => {
     if (open && prefill) {
@@ -175,6 +177,16 @@ export default function ReservationModal({ open, onClose, prefill }) {
             ? { id: res.data.reservation?.id, perGuest: res.data.deposit_per_guest, amount: res.data.deposit_amount }
             : null
         );
+        setLargeParty(
+          res.data.large_party
+            ? {
+                id: res.data.reservation?.id,
+                fee: res.data.large_party_fee,
+                perGuest: res.data.deposit_per_guest,
+                total: res.data.deposit_amount,
+              }
+            : null
+        );
         setSubmitted(true);
       } else {
         toast.error(res.data?.error || "Could not book. Please try again.");
@@ -189,7 +201,7 @@ export default function ReservationModal({ open, onClose, prefill }) {
     setTimeout(() => {
       setStep(1); setDate(null); setTime(null); setParty(2);
       setName(""); setEmail(""); setPhone(""); setSpecial(""); setSmsOptIn(false); setSubmitted(false);
-      setDepositOffer(null);
+      setDepositOffer(null); setLargeParty(null);
     }, 400);
   };
 
@@ -264,14 +276,33 @@ export default function ReservationModal({ open, onClose, prefill }) {
                     >
                       <CheckCircle className="w-10 h-10 text-primary" />
                     </motion.div>
-                    <h3 className="font-heading text-2xl font-bold text-foreground mb-3">Reservation Confirmed</h3>
+                    <h3 className="font-heading text-2xl font-bold text-foreground mb-3">
+                      {largeParty ? "One More Step" : "Reservation Confirmed"}
+                    </h3>
                     <p className="font-body text-muted-foreground text-sm leading-relaxed mb-2">
-                      We look forward to welcoming you, <span className="text-foreground font-medium">{name}</span>.
+                      {largeParty
+                        ? <>Thanks, <span className="text-foreground font-medium">{name}</span>. Pay the large party fee below to send your reservation to our manager for approval.</>
+                        : <>We look forward to welcoming you, <span className="text-foreground font-medium">{name}</span>.</>}
                     </p>
                     <p className="font-body text-sm text-primary font-semibold">
                       {date?.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · {time} · Party of {party}
                     </p>
-                    <p className="font-body text-xs text-muted-foreground mt-4">A confirmation has been sent to {email}</p>
+                    <p className="font-body text-xs text-muted-foreground mt-4">
+                      {largeParty
+                        ? `We'll email ${email} as soon as our manager approves your party.`
+                        : `A confirmation has been sent to ${email}`}
+                    </p>
+                    {largeParty?.id && (
+                      <div className="mt-6 w-full">
+                        <LargePartyPaymentCard
+                          reservationId={largeParty.id}
+                          partySize={party}
+                          perGuest={largeParty.perGuest}
+                          nonRefundableFee={largeParty.fee}
+                          total={largeParty.total}
+                        />
+                      </div>
+                    )}
                     {depositOffer?.id && (
                       <div className="mt-6 w-full">
                         <GuaranteeDepositCard
@@ -350,6 +381,11 @@ export default function ReservationModal({ open, onClose, prefill }) {
                           {party === 1 ? "guest" : "guests"}
                         </span>
                       </div>
+                      {party > 25 && (
+                        <p className="font-body text-xs text-primary mt-3 leading-relaxed">
+                          Parties over 25 require a $300 non-refundable booking fee plus a $10 per-person refundable deposit, and are confirmed after our manager approves the booking.
+                        </p>
+                      )}
                     </div>
                   </motion.div>
                 ) : (

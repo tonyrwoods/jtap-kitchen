@@ -67,15 +67,24 @@ export default async function(req) {
       return Response.json({ error: 'Sorry, we are fully booked for that time. Please choose a different time.' }, { status: 409 });
     }
 
-    // Deposit is OPTIONAL: offered (never forced) to parties at or above the
-    // configured size so a guest can guarantee their table. Without it the
-    // reservation is simply confirmed as usual.
+    // Large parties (over 25 guests) MUST pay up front: a $300 non-refundable
+    // booking fee plus the per-guest refundable deposit. The booking is then
+    // sent to the restaurant manager for approval instead of auto-confirming.
+    // Smaller parties keep the optional guarantee deposit.
+    const LARGE_PARTY_THRESHOLD = 25;
+    const LARGE_PARTY_FEE = 300;
+    const partySizeNum = Number(party_size);
     const depositEnabled = settings[0]?.reservation_deposit_enabled === true;
     const minPartySize = Number(settings[0]?.reservation_deposit_min_party_size) || 4;
     const depositPerGuest = Number(settings[0]?.reservation_deposit_amount) || 10;
-    const depositAvailable = depositEnabled && Number(party_size) >= minPartySize;
-    const wantsDeposit = depositAvailable && body.guarantee_deposit === true;
-    const depositAmount = wantsDeposit ? depositPerGuest * Number(party_size) : 0;
+    const isLargeParty = partySizeNum > LARGE_PARTY_THRESHOLD;
+    const depositAvailable = depositEnabled && partySizeNum >= minPartySize;
+    const wantsDeposit = !isLargeParty && depositAvailable && body.guarantee_deposit === true;
+    const largePartyFee = isLargeParty ? LARGE_PARTY_FEE : 0;
+    const depositAmount = isLargeParty
+      ? LARGE_PARTY_FEE + depositPerGuest * partySizeNum
+      : (wantsDeposit ? depositPerGuest * partySizeNum : 0);
+    const requiresPayment = isLargeParty || wantsDeposit;
 
     const confirm_token = crypto.randomUUID();
     const reservation = await base44.asServiceRole.entities.Reservation.create({
@@ -87,20 +96,23 @@ export default async function(req) {
       party_size: Number(party_size),
       special_requests: special_requests || '',
       sms_opt_in: !!sms_opt_in,
-      status: wantsDeposit ? 'Pending Payment' : 'Confirmed',
-      confirmed_at: wantsDeposit ? null : new Date().toISOString(),
+      status: requiresPayment ? 'Pending Payment' : 'Confirmed',
+      confirmed_at: requiresPayment ? null : new Date().toISOString(),
       confirm_token,
       deposit_amount: depositAmount,
+      large_party_fee: largePartyFee,
       deposit_status: 'Unpaid',
     });
 
     return Response.json({
       success: true,
       reservation,
-      deposit_required: wantsDeposit,
-      deposit_available: depositAvailable && !wantsDeposit,
+      large_party: isLargeParty,
+      large_party_fee: largePartyFee,
+      deposit_required: requiresPayment,
+      deposit_available: !isLargeParty && depositAvailable && !wantsDeposit,
       deposit_per_guest: depositPerGuest,
-      deposit_amount: depositAvailable ? depositPerGuest * Number(party_size) : 0,
+      deposit_amount: isLargeParty ? depositAmount : (depositAvailable ? depositPerGuest * partySizeNum : 0),
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

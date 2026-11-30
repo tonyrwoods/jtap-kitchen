@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import CompanionInviteForm from "@/components/CompanionInviteForm";
 import GuaranteeDepositCard from "@/components/reservations/GuaranteeDepositCard";
+import LargePartyPaymentCard from "@/components/reservations/LargePartyPaymentCard";
 import ComplementarySuggestions from "@/components/ComplementarySuggestions";
 import { trackPixel } from "@/lib/metaPixel";
 import Tagline from "@/components/Tagline";
@@ -153,6 +154,7 @@ export default function BookTable() {
   const [reservationToken, setReservationToken] = useState(null);
   const [reservationId, setReservationId] = useState(null);
   const [depositOffer, setDepositOffer] = useState(null);
+  const [largeParty, setLargeParty] = useState(null);
   const [availability, setAvailability] = useState({}); // time -> { remaining, available }
   const [availLoading, setAvailLoading] = useState(false);
 
@@ -213,6 +215,15 @@ export default function BookTable() {
             ? { perGuest: res.data.deposit_per_guest, amount: res.data.deposit_amount }
             : null
         );
+        setLargeParty(
+          res.data.large_party
+            ? {
+                fee: res.data.large_party_fee,
+                perGuest: res.data.deposit_per_guest,
+                total: res.data.deposit_amount,
+              }
+            : null
+        );
         base44.analytics.track({ eventName: "reservation_created", properties: { party_size: party, date: dateStr } });
         trackPixel("Lead", { content_name: "Reservation", content_category: "Dining", value: 0, currency: "USD" });
         setSubmitted(true);
@@ -229,7 +240,7 @@ export default function BookTable() {
     setStep(1); setDate(null); setTime(null); setParty(2);
     setName(""); setEmail(""); setPhone(""); setSpecial(""); setSmsOptIn(false); setSubmitted(false);
     setReservationToken(null); setReservationId(null);
-    setDepositOffer(null);
+    setDepositOffer(null); setLargeParty(null);
   };
 
   return (
@@ -261,15 +272,35 @@ export default function BookTable() {
               <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
                 <CheckCircle className="w-12 h-12 text-primary" />
               </div>
-              <h2 className="font-heading text-3xl font-bold text-foreground mb-3">You're All Set!</h2>
+              <h2 className="font-heading text-3xl font-bold text-foreground mb-3">
+                {largeParty ? "One More Step" : "You're All Set!"}
+              </h2>
               <p className="font-body text-muted-foreground mb-2">
-                We look forward to welcoming you, <span className="text-foreground font-semibold">{name}</span>.
+                {largeParty
+                  ? <>Thanks, <span className="text-foreground font-semibold">{name}</span>. Pay the large party fee below to send your reservation to our manager for approval.</>
+                  : <>We look forward to welcoming you, <span className="text-foreground font-semibold">{name}</span>.</>}
               </p>
               <p className="font-body text-primary font-semibold text-lg mt-4">
                 {date?.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · {time}
               </p>
               <p className="font-body text-muted-foreground text-sm mt-1">Party of {party}</p>
-              <p className="font-body text-xs text-muted-foreground mt-6">A confirmation will be sent to <span className="text-foreground">{email}</span></p>
+              <p className="font-body text-xs text-muted-foreground mt-6">
+                {largeParty
+                  ? <>We'll email <span className="text-foreground">{email}</span> as soon as our manager approves your party.</>
+                  : <>A confirmation will be sent to <span className="text-foreground">{email}</span></>}
+              </p>
+
+              {largeParty && reservationId && (
+                <div className="mt-8">
+                  <LargePartyPaymentCard
+                    reservationId={reservationId}
+                    partySize={party}
+                    perGuest={largeParty.perGuest}
+                    nonRefundableFee={largeParty.fee}
+                    total={largeParty.total}
+                  />
+                </div>
+              )}
 
               {depositOffer && reservationId && (
                 <div className="mt-8">
@@ -394,7 +425,11 @@ export default function BookTable() {
                         </button>
                         <span className="font-body text-sm text-muted-foreground ml-1">{party === 1 ? "guest" : "guests"}</span>
                       </div>
-                      {party > 8 && (
+                      {party > 25 ? (
+                        <p className="font-body text-xs text-primary mt-3 leading-relaxed">
+                          Parties over 25 require a $300 non-refundable booking fee plus a $10 per-person refundable deposit, and are confirmed after our manager approves the booking.
+                        </p>
+                      ) : party > 8 && (
                         <p className="font-body text-xs text-primary mt-3">For parties larger than 8, we recommend calling us directly at 901-213-8085.</p>
                       )}
                     </div>

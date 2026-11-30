@@ -8,6 +8,11 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.48";
 import { secrets } from "base44:runtime";
 import { sendEventDepositEmail } from "../../shared/sendEventDepositEmail.js";
+import { notifyLargePartyApproval } from "../../shared/largePartyApproval.js";
+
+function resolveAppUrl(req) {
+  return req.headers.get("x-base44-app-url") || Deno.env.get("APP_URL") || "";
+}
 
 // Stripe signs webhooks as: t=<timestamp>,v1=<hex hmac of "{timestamp}.{rawBody}">.
 // We recompute the HMAC with Web Crypto and constant-time compare against each v1.
@@ -107,13 +112,28 @@ export default async function(req) {
         return Response.json({ error: "Reservation not found" }, { status: 404 });
       }
       if (reservation.deposit_status === "Unpaid") {
-        await db.entities.Reservation.update(reservationId, {
+        // Large parties (over 25 guests) are not auto-confirmed: once the
+        // non-refundable fee + deposit is paid, the booking goes to the
+        // restaurant manager for approval.
+        const isLargeParty = Number(reservation.large_party_fee) > 0;
+        await db.entities.Reservation.update(reservationId, isLargeParty ? {
+          deposit_status: "Paid",
+          status: "Pending Approval",
+          stripe_payment_id: paymentId,
+        } : {
           deposit_status: "Paid",
           status: "Confirmed",
           confirmed_at: new Date().toISOString(),
           stripe_payment_id: paymentId,
         });
-        console.log("stripe-event-deposit-webhook: reservation deposit paid", { reservationId });
+        console.log("stripe-event-deposit-webhook: reservation deposit paid", { reservationId, isLargeParty });
+        if (isLargeParty) {
+          try {
+            await notifyLargePartyApproval(base44, { ...reservation, deposit_status: "Paid" }, resolveAppUrl(req));
+          } catch (mailErr) {
+            console.error("stripe-event-deposit-webhook: approval notification failed", mailErr.message);
+          }
+        }
       } else {
         console.log("stripe-event-deposit-webhook: reservation already processed", { reservationId, status: reservation.deposit_status });
       }

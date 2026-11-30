@@ -4,10 +4,11 @@ import { ChevronLeft, ChevronRight, Users, Clock, Check, X, Calendar } from "luc
 import { toast } from "sonner";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const STATUSES = ["Pending", "Confirmed", "Cancelled", "Completed"];
+const STATUSES = ["Pending", "Pending Approval", "Confirmed", "Cancelled", "Completed"];
 
 const STATUS_STYLES = {
   Pending:   { chip: "bg-yellow-100 text-yellow-800 border-yellow-300",   dot: "bg-yellow-400" },
+  "Pending Approval": { chip: "bg-amber-100 text-amber-800 border-amber-300", dot: "bg-amber-400" },
   Confirmed: { chip: "bg-green-100  text-green-800  border-green-300",    dot: "bg-green-500"  },
   Cancelled: { chip: "bg-red-100    text-red-800    border-red-300",      dot: "bg-red-400"    },
   Completed: { chip: "bg-blue-100   text-blue-800   border-blue-300",     dot: "bg-blue-400"   },
@@ -53,11 +54,16 @@ function DetailPanel({ reservation, onClose, onUpdate }) {
 
   const save = async (newStatus) => {
     setSaving(true);
+    const wasPendingApproval = reservation.status === "Pending Approval";
     await base44.entities.Reservation.update(reservation.id, { status: newStatus });
     onUpdate(reservation.id, newStatus);
     setStatus(newStatus);
     setSaving(false);
     toast.success("Status updated");
+    // Approving a large party confirms the booking — let the guest know.
+    if (newStatus === "Confirmed" && wasPendingApproval) {
+      base44.functions.invoke("sendReservationConfirmation", { entity_id: reservation.id, force: true }).catch(() => {});
+    }
   };
 
   const saveNotes = async () => {
