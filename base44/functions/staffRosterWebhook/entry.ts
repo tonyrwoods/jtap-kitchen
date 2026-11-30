@@ -42,7 +42,12 @@ export default async function (req) {
     const body = await req.json().catch(() => ({}));
 
     const expected = sharedKey();
-    const provided = String(body?.secret || '').trim();
+    // The Ledger may send its shared key in the JSON body or as a header.
+    const authHeader = String(req.headers.get('authorization') || '').trim();
+    const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+    const provided = String(
+      body?.secret || req.headers.get('x-api-key') || bearer || ''
+    ).trim();
     let authorized = Boolean(expected) && safeEqual(provided, expected);
     if (!authorized) {
       const user = await base44.auth.me().catch(() => null);
