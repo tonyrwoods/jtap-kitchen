@@ -37,8 +37,8 @@ export default async function (req) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return Response.json({ error: 'date must be YYYY-MM-DD' }, { status: 400 });
     }
-    if (partySize < 1 || partySize > 30) {
-      return Response.json({ error: 'party_size must be between 1 and 30. Larger parties are handled by the event team.' }, { status: 400 });
+    if (partySize < 1 || partySize > 50) {
+      return Response.json({ error: 'party_size must be between 1 and 50. Larger parties are handled by the event team.' }, { status: 400 });
     }
 
     const limited = await enforceRateLimit(req, base44, 'receptionistBookTable', email, 5, 600000);

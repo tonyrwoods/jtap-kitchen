@@ -388,7 +388,7 @@ export default function BookTable() {
                           −
                         </button>
                         <span className="font-heading text-4xl font-bold text-foreground w-12 text-center">{party}</span>
-                        <button onClick={() => setParty(p => Math.min(12, p + 1))}
+                        <button onClick={() => setParty(p => Math.min(50, p + 1))}
                           className="w-11 h-11 rounded-full bg-secondary hover:bg-secondary/80 font-body text-xl font-medium text-foreground transition-colors flex items-center justify-center">
                           +
                         </button>

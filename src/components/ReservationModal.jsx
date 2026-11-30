@@ -342,7 +342,7 @@ export default function ReservationModal({ open, onClose, prefill }) {
                           −
                         </button>
                         <span className="font-heading text-3xl font-bold text-foreground w-10 text-center">{party}</span>
-                        <button onClick={() => setParty(p => Math.min(12, p + 1))}
+                        <button onClick={() => setParty(p => Math.min(50, p + 1))}
                           className="w-10 h-10 rounded-full bg-secondary hover:bg-secondary/80 font-body text-lg font-medium text-foreground transition-colors flex items-center justify-center">
                           +
                         </button>
