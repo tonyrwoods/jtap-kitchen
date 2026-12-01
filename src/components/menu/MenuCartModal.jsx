@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { X, Plus, Minus, Trash2, ShoppingBag, CheckCircle, Loader2, UtensilsCrossed, Store } from "lucide-react";
+import { X, Plus, Minus, Trash2, ShoppingBag, CheckCircle, Loader2, UtensilsCrossed, Store, Info } from "lucide-react";
 import ConsentLinks from "@/components/ConsentLinks";
 import { toast } from "sonner";
 
@@ -15,7 +15,10 @@ export default function MenuCartModal({
   onUpdateNotes,
   onClear,
 }) {
-  const [mode, setMode] = useState("dine_in");
+  // Dine-in orders are only accepted with the signed token from a table QR code,
+  // so a guest who arrived without one can order takeout only.
+  const canOrderToTable = Boolean(tableToken);
+  const [mode, setMode] = useState(tableToken ? "dine_in" : "takeout");
   const [customerName, setCustomerName] = useState("");
   const [orderNotes, setOrderNotes] = useState("");
   const [tableNum, setTableNum] = useState(tableNumber || "");
@@ -89,6 +92,7 @@ export default function MenuCartModal({
         return;
       }
 
+
       if (mode === "takeout") {
         setPendingOrderId(orderRes.data.order_id);
         await startTakeoutCheckout(orderRes.data.order_id);
@@ -100,7 +104,9 @@ export default function MenuCartModal({
         toast.success("Order sent to the kitchen!");
       }
     } catch (err) {
-      toast.error("Could not place order: " + (err.message || "unknown error"));
+      // The server rejects with a specific reason (e.g. a missing table token);
+      // surface that instead of the raw status code.
+      toast.error(err?.response?.data?.error || "Could not place order: " + (err.message || "unknown error"));
     }
     setPlacing(false);
   };
@@ -117,7 +123,7 @@ export default function MenuCartModal({
           <button onClick={onClose} className="p-1.5 hover:bg-muted rounded-full transition-colors" aria-label="Close cart"><X className="w-5 h-5" /></button>
         </div>
 
-        {!placed && !pendingOrderId && (
+        {!placed && !pendingOrderId && (canOrderToTable ? (
           <div className="flex gap-1 p-3 bg-muted/30 border-b border-border">
             <button onClick={() => setMode("dine_in")} className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-medium transition-all ${mode === "dine_in" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>
               <UtensilsCrossed className="w-4 h-4" /> Dine In
@@ -126,7 +132,14 @@ export default function MenuCartModal({
               <Store className="w-4 h-4" /> Takeout
             </button>
           </div>
-        )}
+        ) : (
+          <div className="flex items-start gap-1.5 px-5 py-3 bg-muted/30 border-b border-border">
+            <Info className="w-3.5 h-3.5 mt-0.5 shrink-0 text-primary" />
+            <p className="font-body text-xs text-muted-foreground">
+              This is a pickup order. To send an order to your table, scan the QR code on the table.
+            </p>
+          </div>
+        ))}
 
         {placed ? (
           <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
