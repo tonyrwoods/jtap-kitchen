@@ -23,12 +23,35 @@ export default function MenuCartModal({
   const [pickupPhone, setPickupPhone] = useState("");
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(null);
+  // Set once a takeout order exists but its payment page did not open, so the
+  // guest can retry paying without placing a second order.
+  const [pendingOrderId, setPendingOrderId] = useState(null);
+
+  const startTakeoutCheckout = async (orderId) => {
+    const checkoutRes = await base44.functions.invoke("create-takeout-checkout", { orderId });
+    if (checkoutRes.data?.redirectUrl) {
+      window.location.href = checkoutRes.data.redirectUrl;
+      return;
+    }
+    toast.error("Could not start payment. Your order is saved but not paid.");
+  };
 
   const selectedItems = items.filter((i) => quantities[i.id] > 0);
   const total = selectedItems.reduce((sum, i) => sum + i.price * quantities[i.id], 0);
   const itemCount = selectedItems.reduce((sum, i) => sum + quantities[i.id], 0);
 
   const handlePlaceOrder = async () => {
+    // The order already exists from an earlier attempt — only the payment is missing.
+    if (pendingOrderId) {
+      setPlacing(true);
+      try {
+        await startTakeoutCheckout(pendingOrderId);
+      } catch (err) {
+        toast.error("Could not start payment: " + (err.message || "unknown error"));
+      }
+      setPlacing(false);
+      return;
+    }
     if (mode === "dine_in" && !tableNum) {
       toast.error("Please enter your table number");
       return;
@@ -67,14 +90,10 @@ export default function MenuCartModal({
       }
 
       if (mode === "takeout") {
-        const checkoutRes = await base44.functions.invoke("create-takeout-checkout", {
-          orderId: orderRes.data.order_id,
-        });
-        if (checkoutRes.data?.redirectUrl) {
-          window.location.href = checkoutRes.data.redirectUrl;
-          return;
-        }
-        toast.error("Could not start payment. Your order was placed but not paid.");
+        setPendingOrderId(orderRes.data.order_id);
+        await startTakeoutCheckout(orderRes.data.order_id);
+        setPlacing(false);
+        return;
       } else {
         setPlaced(orderRes.data.order_id || "confirmed");
         onClear();
@@ -98,7 +117,7 @@ export default function MenuCartModal({
           <button onClick={onClose} className="p-1.5 hover:bg-muted rounded-full transition-colors" aria-label="Close cart"><X className="w-5 h-5" /></button>
         </div>
 
-        {!placed && (
+        {!placed && !pendingOrderId && (
           <div className="flex gap-1 p-3 bg-muted/30 border-b border-border">
             <button onClick={() => setMode("dine_in")} className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-medium transition-all ${mode === "dine_in" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>
               <UtensilsCrossed className="w-4 h-4" /> Dine In
@@ -186,9 +205,13 @@ export default function MenuCartModal({
               </div>
               <button onClick={handlePlaceOrder} disabled={placing} className="w-full py-3 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                 {placing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                {placing ? "Processing…" : mode === "takeout" ? "Pay & Place Order" : "Place Order"}
+                {placing ? "Processing…" : pendingOrderId ? "Try payment again" : mode === "takeout" ? "Pay & Place Order" : "Place Order"}
               </button>
-              {mode === "takeout" && <p className="text-center font-body text-xs text-muted-foreground">You'll be redirected to secure checkout to pay for your order.</p>}
+              {pendingOrderId ? (
+                <p className="text-center font-body text-xs text-destructive">Your order is saved but not paid. Finish payment to send it to the kitchen.</p>
+              ) : mode === "takeout" ? (
+                <p className="text-center font-body text-xs text-muted-foreground">You'll be redirected to secure checkout to pay for your order.</p>
+              ) : null}
             </div>
           </>
         )}
