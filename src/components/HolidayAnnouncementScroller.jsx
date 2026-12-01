@@ -13,7 +13,7 @@ export default function HolidayAnnouncementScroller() {
             {[0, 1, 2, 3].map((i) => (
               <span
                 key={i}
-                className="flex items-center gap-3 px-6 py-2.5 font-body text-xs sm:text-sm font-semibold uppercase tracking-[0.16em] whitespace-nowrap"
+                className="flex items-center gap-4 px-8 py-4 font-body text-sm sm:text-lg font-bold uppercase tracking-[0.14em] whitespace-nowrap"
               >
                 <span>{MESSAGE}</span>
                 <span className="opacity-50">•</span>
