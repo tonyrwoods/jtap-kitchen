@@ -46,6 +46,7 @@ export default function PayAtTable() {
     try {
       const res = await base44.functions.invoke("create-table-payment-checkout", {
         table_number: Number(tableNumber),
+        token: tokenParam,
         tip_amount: Number(tipAmount.toFixed(2)),
       });
       if (res.data?.redirectUrl) {

@@ -6,6 +6,7 @@
 // the webhook marks all unpaid orders at that table as paid.
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
+import { verifyTableBillToken } from "../../shared/tableBillToken.js";
 
 const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
 
@@ -41,6 +42,13 @@ export default async function(req: Request) {
 
     if (!Number.isFinite(tableNumber) || tableNumber < 1 || tableNumber > 999) {
       return Response.json({ error: "A valid table number is required" }, { status: 400 });
+    }
+
+    // Same per-table QR token getTableBill requires: a table number alone must not be
+    // enough to start a charge against someone else's bill.
+    const validToken = await verifyTableBillToken(tableNumber, body.token);
+    if (!validToken) {
+      return Response.json({ error: "Invalid or missing table token. Please scan the QR code on your table." }, { status: 403 });
     }
 
     // Fetch all unpaid orders at this table

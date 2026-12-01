@@ -199,10 +199,21 @@ async function handleOrderApproved(base44: any, eventData: any): Promise<Respons
     try {
       const order = await db.entities.Order.get(orderId);
       if (order && order.payment_status === "unpaid") {
+        // Send the kitchen the order FIRST — a mail problem must never hold up food.
         await db.entities.Order.update(orderId, {
           payment_status: "paid",
           status: "New",
         });
+        // The Thank You page tells the guest a confirmation is on its way, so send one.
+        // Guarded by the unpaid check above, so a duplicate delivery can't mail twice.
+        const to = buyerEmail || order.pickup_email;
+        if (to) {
+          try {
+            await sendTakeoutReceiptEmail(base44, order, to, Number(purchase.amount || 0));
+          } catch (mailErr) {
+            console.error("payments-webhook: takeout receipt email failed", mailErr);
+          }
+        }
       }
     } catch (e) {
       console.error("payments-webhook: takeout order fulfillment failed", e);
@@ -374,6 +385,48 @@ async function sendEventConfirmationEmail(base44: any, reservation: any, eventTi
   </div>
 </body></html>`;
   await sendTransactionalEmail(base44, { to: reservation.email, subject, body, from_name: "JTAP Kitchen" });
+}
+
+// Paid takeout order: tells the guest their order is in the kitchen and what they paid.
+async function sendTakeoutReceiptEmail(base44: any, order: any, to: string, chargedTotal: number): Promise<void> {
+  const items = order.items || [];
+  const subtotal = items.reduce(
+    (sum: number, i: any) => sum + (Number(i.unit_price) || 0) * (Number(i.quantity) || 1),
+    0
+  );
+  const paid = chargedTotal > 0 ? chargedTotal : subtotal;
+  const pickupName = String(order.pickup_name || order.customer_name || "there").split(" ")[0];
+  const confirmationNo = (order.id || "").slice(-6).toUpperCase();
+
+  const itemRows = items.map((item: any) =>
+    `<tr>
+      <td style="padding:6px 0;font-size:14px;">${esc(String(item.quantity))}× ${esc(item.name)}</td>
+      <td style="padding:6px 0 6px 12px;font-size:14px;text-align:right;white-space:nowrap;">$${((Number(item.unit_price) || 0) * (Number(item.quantity) || 1)).toFixed(2)}</td>
+    </tr>`
+  ).join("");
+
+  const subject = "Order Confirmed — JTAP Kitchen Pickup";
+  const body = `<!DOCTYPE html>
+<html><body style="font-family:Georgia,serif;background:#faf9f7;padding:40px 20px;color:#1a1a1a;margin:0;">
+  <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e8e0d5;">
+    <div style="background:#1a1a1a;padding:32px;text-align:center;">
+      <h1 style="color:#C89B4F;font-size:24px;margin:0;letter-spacing:1px;">JTAP Kitchen</h1>
+      <p style="color:#999;font-size:13px;margin:8px 0 0;letter-spacing:2px;text-transform:uppercase;">Pickup Order Confirmed</p>
+    </div>
+    <div style="padding:40px 36px;">
+      <h2 style="font-size:22px;margin:0 0 8px;">Thanks, ${esc(pickupName)}!</h2>
+      <p style="color:#555;line-height:1.7;margin:0 0 24px;">Your payment went through and your order is in the kitchen. We'll have it ready for pickup shortly.</p>
+      <table style="width:100%;border-collapse:collapse;margin:0 0 20px;">${itemRows}</table>
+      <div style="background:#f5f3f0;border-radius:12px;padding:20px;">
+        <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:bold;"><span>Total Paid</span><span>$${paid.toFixed(2)}</span></div>
+      </div>
+      ${order.pickup_phone ? `<p style="margin:16px 0 0;font-size:14px;color:#555;">We'll call ${esc(order.pickup_phone)} when it's ready.</p>` : ""}
+      <p style="margin:16px 0 0;font-size:13px;color:#777;font-family:monospace;">Confirmation #: ${confirmationNo}</p>
+      <p style="color:#999;font-size:12px;line-height:1.6;margin:16px 0 0;border-top:1px solid #eee;padding-top:16px;">JTAP Kitchen &middot; Memphis, TN &middot; info@jtapkitchen.com &middot; 901-213-8085</p>
+    </div>
+  </div>
+</body></html>`;
+  await sendTransactionalEmail(base44, { to, subject, body, from_name: "JTAP Kitchen" });
 }
 
 async function sendTableReceiptEmail(base44: any, to: string, tableNumber: number, items: any[], subtotal: number, chargedTotal: number): Promise<void> {

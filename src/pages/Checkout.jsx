@@ -103,16 +103,16 @@ function MenuItemCard({ item, qty, onAdd, onRemove }) {
         <span className="font-heading text-sm font-semibold">${Number(item.price).toFixed(2)}</span>
         {qty > 0 ? (
           <div className="flex items-center gap-1">
-            <button onClick={onRemove} className="w-6 h-6 rounded-full bg-primary/10 hover:bg-primary/20 flex items-center justify-center text-primary">
+            <button onClick={onRemove} aria-label={`Remove one ${item.name}`} className="w-6 h-6 rounded-full bg-primary/10 hover:bg-primary/20 flex items-center justify-center text-primary">
               <Minus className="w-3 h-3" />
             </button>
             <span className="w-5 text-center font-body text-sm font-semibold">{qty}</span>
-            <button onClick={onAdd} className="w-6 h-6 rounded-full bg-primary text-white hover:opacity-80 flex items-center justify-center">
+            <button onClick={onAdd} aria-label={`Add one more ${item.name}`} className="w-6 h-6 rounded-full bg-primary text-white hover:opacity-80 flex items-center justify-center">
               <Plus className="w-3 h-3" />
             </button>
           </div>
         ) : (
-          <button onClick={onAdd} className="w-7 h-7 rounded-full bg-primary text-white hover:opacity-80 flex items-center justify-center">
+          <button onClick={onAdd} aria-label={`Add ${item.name}`} className="w-7 h-7 rounded-full bg-primary text-white hover:opacity-80 flex items-center justify-center">
             <Plus className="w-3.5 h-3.5" />
           </button>
         )}
@@ -219,6 +219,13 @@ function CheckoutInner() {
     };
 
     const saved = await base44.entities.Invoice.create(invoiceData);
+
+    // Ringing a table up at the counter pays off the order it placed from the QR menu.
+    // Without this the order stays "Unpaid" forever, and the guest's phone still shows
+    // an outstanding balance it would happily charge a second time.
+    if (linkedOrderId) {
+      await base44.entities.Order.update(linkedOrderId, { payment_status: "paid" });
+    }
 
     // Award loyalty points to the linked TapRoomMember
     if (linkedCustomer) {
