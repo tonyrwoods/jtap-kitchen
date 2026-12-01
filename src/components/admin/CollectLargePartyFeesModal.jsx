@@ -151,6 +151,14 @@ export default function CollectLargePartyFeesModal({ reservation, onClose, onUpd
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
               {sent ? "Payment link emailed ✓" : `Email link to ${reservation.email}`}
             </button>
+            {sent && (
+              <button
+                onClick={onClose}
+                className="w-full inline-flex items-center justify-center px-5 py-2.5 border border-border rounded-full font-body text-sm font-semibold hover:bg-muted transition-colors"
+              >
+                Close
+              </button>
+            )}
             <p className="font-body text-xs text-muted-foreground">
               Once the guest pays, the booking is marked deposit paid and returns to Pending Approval for a final check.
             </p>
