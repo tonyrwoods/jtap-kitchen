@@ -47,7 +47,8 @@ export default function CollectLargePartyFeesModal({ reservation, onClose, onUpd
         toast.error(res.data?.error || "Could not create the payment link.");
       }
     } catch (err) {
-      toast.error("Could not create the payment link: " + (err?.message || "unknown error"));
+      const reason = err?.response?.data?.error || err?.message || "unknown error";
+      toast.error("Could not create the payment link: " + reason);
     }
     setBusy(false);
   };

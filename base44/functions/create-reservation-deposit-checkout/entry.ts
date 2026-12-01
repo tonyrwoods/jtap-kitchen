@@ -40,6 +40,7 @@ export default async function(req) {
     }
 
     const reservation = await base44.asServiceRole.entities.Reservation.get(reservationId);
+    console.log("create-reservation-deposit-checkout: reservation loaded", { reservationId, status: reservation?.status, deposit_status: reservation?.deposit_status });
     if (!reservation) {
       return Response.json({ error: "Reservation not found" }, { status: 400 });
     }
@@ -53,8 +54,8 @@ export default async function(req) {
     }
 
     // Resolve deposit amount from AppSettings (server-authoritative)
-    const settingsPage = await base44.asServiceRole.entities.AppSettings.filter({}, { limit: 1 });
-    const settings = settingsPage.items?.[0] || settingsPage[0];
+    const settingsList = await base44.asServiceRole.entities.AppSettings.list();
+    const settings = Array.isArray(settingsList) ? settingsList[0] : settingsList?.items?.[0];
     if (!settings) {
       return Response.json({ error: "Settings not configured" }, { status: 500 });
     }
@@ -105,13 +106,21 @@ export default async function(req) {
     }
 
     // Persist deposit amount on the reservation
-    await base44.asServiceRole.entities.Reservation.update(reservationId, {
-      deposit_amount: deposit,
-    });
+    try {
+      await base44.asServiceRole.entities.Reservation.update(reservationId, {
+        deposit_amount: deposit,
+      });
+      console.log("create-reservation-deposit-checkout: deposit amount saved", { reservationId, deposit });
+    } catch (updateErr) {
+      console.error("create-reservation-deposit-checkout: saving deposit amount failed", {
+        message: updateErr?.message,
+        detail: updateErr?.response?.data,
+      });
+    }
 
     return Response.json({ redirectUrl });
   } catch (err) {
-    console.error("create-reservation-deposit-checkout: unhandled error", err);
+    console.error("create-reservation-deposit-checkout: unhandled error", err, err?.response?.data);
     return Response.json({ error: "Internal error" }, { status: 500 });
   }
 }
