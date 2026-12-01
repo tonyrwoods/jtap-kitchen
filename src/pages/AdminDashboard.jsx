@@ -42,6 +42,7 @@ import ReferralsSnapshotTab from "../components/admin/ReferralsSnapshotTab";
 import ReservationRsvpPanel from "../components/admin/ReservationRsvpPanel";
 import ReservationEditModal from "../components/admin/ReservationEditModal";
 import ReservationEmailModal from "../components/admin/ReservationEmailModal";
+import CollectLargePartyFeesModal from "../components/admin/CollectLargePartyFeesModal";
 import PromotionScorecardsTab from "../components/admin/PromotionScorecardsTab";
 import LiquorMenuItemsTab, { LiquorItemForm } from "../components/admin/LiquorMenuItemsTab";
 import AdsRecommendationsTab from "../components/admin/AdsRecommendationsTab";
@@ -192,6 +193,7 @@ export default function AdminDashboard() {
   const [rsvpOpen, setRsvpOpen] = useState(null);
   const [editingRes, setEditingRes] = useState(null);
   const [emailingRes, setEmailingRes] = useState(null);
+  const [feeReservation, setFeeReservation] = useState(null);
   const [resendingId, setResendingId] = useState(null);
   const [tabSearch, setTabSearch] = useState("");
 
@@ -738,6 +740,11 @@ export default function AdminDashboard() {
                         {resendingId === r.id ? <span className="w-3.5 h-3.5 border-2 border-muted-foreground/40 border-t-foreground rounded-full animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
                         Resend
                       </button>
+                      {Number(r.party_size) > 25 && r.deposit_status !== "Paid" && (
+                        <button onClick={() => setFeeReservation(r)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-body font-medium border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-colors shrink-0" aria-label="Collect large party fees">
+                          Collect fees
+                        </button>
+                      )}
                       <button onClick={() => setRsvpOpen(rsvpOpen === r.id ? null : r.id)} className="px-3 py-1.5 rounded-lg text-xs font-body font-medium border border-border hover:bg-muted transition-colors shrink-0">RSVP</button>
                       </div>
                       {rsvpOpen === r.id && <ReservationRsvpPanel reservation={r} />}
@@ -763,6 +770,16 @@ export default function AdminDashboard() {
                 )}
                 {emailingRes && (
                   <ReservationEmailModal reservation={emailingRes} onClose={() => setEmailingRes(null)} />
+                )}
+                {feeReservation && (
+                  <CollectLargePartyFeesModal
+                    reservation={feeReservation}
+                    onClose={() => setFeeReservation(null)}
+                    onUpdated={async () => {
+                      const rows = await base44.entities.Reservation.list("-created_date", 100);
+                      setReservations(rows);
+                    }}
+                  />
                 )}
               </motion.div>
             )}
