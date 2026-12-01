@@ -1,0 +1,45 @@
+{
+  "name": "Hourly Abandoned Order Cleanup",
+  "description": "Cancels takeout carts that were never paid for, two hours after they were placed.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "15 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Chicago",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "hourly_abandoned_order_cleanup",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "cancel_abandoned_carts": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "abandonedOrderCleanup",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Cancel unpaid takeout carts",
+            "description": "Older than 2 hours"
+          }
+        }
+      }
+    ]
+  }
+}

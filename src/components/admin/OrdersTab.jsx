@@ -21,7 +21,8 @@ export default function OrdersTab() {
 
   const matches = orders.filter((o) => {
     if (filter === "Abandoned") {
-      if (o.status !== "Pending Payment") return false;
+      // Live unpaid carts plus the ones the hourly cleanup already gave up on.
+      if (!["Pending Payment", "Cancelled"].includes(o.status)) return false;
     } else if (filter !== "All" && o.status !== filter) {
       return false;
     }

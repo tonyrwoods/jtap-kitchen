@@ -85,6 +85,21 @@ export default async function(req: Request) {
       return Response.json({ error: "Bill total must be at least $0.50" }, { status: 400 });
     }
 
+    // The guest was shown a total when the page loaded. If another dish was added
+    // from a second phone since then, the charge would be higher than what they
+    // agreed to — send them back to review the new bill instead.
+    const expectedTotal = Number(body.expected_total);
+    if (Number.isFinite(expectedTotal) && Math.abs(total - expectedTotal) > 0.01) {
+      console.log("create-table-payment-checkout: bill changed", { tableNumber, expectedTotal, total });
+      return Response.json(
+        {
+          error: "Your bill changed while you were paying. Please review the new total.",
+          total: Number(total.toFixed(2)),
+        },
+        { status: 409 }
+      );
+    }
+
     const productId = `tablepayment:${tableNumber}`;
     const productName = tipAmount > 0
       ? `Table ${tableNumber} Payment (incl. $${tipAmount.toFixed(2)} tip)`

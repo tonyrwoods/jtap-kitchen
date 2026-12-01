@@ -206,12 +206,18 @@ async function handleOrderApproved(base44: any, eventData: any): Promise<Respons
         });
         // The Thank You page tells the guest a confirmation is on its way, so send one.
         // Guarded by the unpaid check above, so a duplicate delivery can't mail twice.
-        const to = buyerEmail || order.pickup_email;
-        if (to) {
+        const paidTotal = Number(purchase.amount || 0);
+        if (buyerEmail) {
           try {
-            await sendTakeoutReceiptEmail(base44, order, to, Number(purchase.amount || 0));
+            await sendTakeoutReceiptEmail(base44, order, buyerEmail, paidTotal);
           } catch (mailErr) {
             console.error("payments-webhook: takeout receipt email failed", mailErr);
+          }
+          // Online takeout earns TapRoom points exactly like a counter order.
+          try {
+            await awardTakeoutLoyaltyPoints(db, order, buyerEmail, paidTotal);
+          } catch (loyaltyErr) {
+            console.error("payments-webhook: takeout loyalty points failed", loyaltyErr);
           }
         }
       }
@@ -385,6 +391,40 @@ async function sendEventConfirmationEmail(base44: any, reservation: any, eventTi
   </div>
 </body></html>`;
   await sendTransactionalEmail(base44, { to: reservation.email, subject, body, from_name: "JTAP Kitchen" });
+}
+
+// Online takeout earns TapRoom points on the same 1-point-per-dollar basis as a
+// counter order, so a guest who orders from their phone is treated the same as one
+// who pays a server. Guests without a membership earn nothing.
+async function awardTakeoutLoyaltyPoints(db: any, order: any, email: string, paidTotal: number): Promise<void> {
+  const points = Math.floor(paidTotal);
+  if (points < 1) return;
+  const matches = await db.entities.TapRoomMember.filter({ email });
+  const member = matches?.[0];
+  if (!member) return;
+
+  const today = new Date().toISOString().split("T")[0];
+  const newBalance = (Number(member.points_balance) || 0) + points;
+  await db.entities.TapRoomMember.update(member.id, {
+    points_balance: newBalance,
+    total_points_earned: (Number(member.total_points_earned) || 0) + points,
+    total_spend: (Number(member.total_spend) || 0) + paidTotal,
+    current_year_spend: (Number(member.current_year_spend) || 0) + paidTotal,
+    total_visits: (Number(member.total_visits) || 0) + 1,
+    last_visit_date: today,
+  });
+  await db.entities.PointsActivity.create({
+    member_id: member.id,
+    member_name: member.guest_name,
+    member_email: member.email,
+    transaction_type: "Earn",
+    points,
+    balance_after: newBalance,
+    trigger: "purchase",
+    spend_amount: paidTotal,
+    description: `Online takeout order ${String(order.id || "").slice(-6).toUpperCase()}`,
+    transaction_date: today,
+  });
 }
 
 // Paid takeout order: tells the guest their order is in the kitchen and what they paid.

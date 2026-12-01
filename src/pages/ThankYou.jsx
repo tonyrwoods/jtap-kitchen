@@ -21,10 +21,10 @@ export default function ThankYou() {
         </p>
         <div className="flex flex-col gap-3">
           <Link
-            to="/gift-cards"
+            to="/menu"
             className="w-full py-3 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold hover:opacity-90 transition-all"
           >
-            Buy Another Gift Card
+            View Our Menu
           </Link>
           <Link
             to="/"

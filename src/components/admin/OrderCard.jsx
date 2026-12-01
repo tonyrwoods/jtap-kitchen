@@ -2,7 +2,7 @@ import { base44 } from "@/api/base44Client";
 import { toast } from "sonner";
 import { ShoppingBag, Phone, CreditCard, CheckCircle2, XCircle } from "lucide-react";
 
-const STATUS_OPTIONS = ["Pending Payment", "New", "Preparing", "Ready", "Served"];
+const STATUS_OPTIONS = ["Pending Payment", "New", "Preparing", "Ready", "Served", "Cancelled"];
 
 const STATUS_STYLES = {
   "Pending Payment": "bg-amber-100 text-amber-800",
@@ -10,6 +10,7 @@ const STATUS_STYLES = {
   Preparing: "bg-orange-100 text-orange-800",
   Ready: "bg-green-100 text-green-800",
   Served: "bg-muted text-muted-foreground",
+  Cancelled: "bg-red-100 text-red-800",
 };
 
 export default function OrderCard({ order, onChanged }) {

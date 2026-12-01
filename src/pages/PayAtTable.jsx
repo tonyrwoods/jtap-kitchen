@@ -48,6 +48,7 @@ export default function PayAtTable() {
         table_number: Number(tableNumber),
         token: tokenParam,
         tip_amount: Number(tipAmount.toFixed(2)),
+        expected_total: Number(total.toFixed(2)),
       });
       if (res.data?.redirectUrl) {
         window.location.href = res.data.redirectUrl;
@@ -55,8 +56,15 @@ export default function PayAtTable() {
         toast.error(res.data?.error || "Could not start payment");
         setPaying(false);
       }
-    } catch {
-      toast.error("Could not start payment");
+    } catch (err) {
+      // Someone added a dish after this page loaded — show the new bill rather than
+      // charging more than the guest agreed to.
+      if (err?.response?.status === 409) {
+        toast.error(err.response.data?.error || "Your bill changed — please review the new total.");
+        await loadBill(tableNumber);
+      } else {
+        toast.error(err?.response?.data?.error || "Could not start payment");
+      }
       setPaying(false);
     }
   };

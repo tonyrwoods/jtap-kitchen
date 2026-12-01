@@ -54,7 +54,8 @@
         "New",
         "Preparing",
         "Ready",
-        "Served"
+        "Served",
+        "Cancelled"
       ],
       "title": "Status",
       "type": "string"
