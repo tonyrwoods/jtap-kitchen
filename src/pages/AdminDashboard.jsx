@@ -59,7 +59,7 @@ const TAB_GROUPS = [
   { label: "Reservations", tabs: ["Reservations", "Calendar", "Waitlist", "Event Waitlist"] },
   { label: "Events", tabs: ["Ticketed Events", "Inquiries", "Talent", "Add-Ons"] },
   { label: "Guests", tabs: ["Guest Profiles", "NPS Feedback", "Gift Cards", "Feedback", "Scorecards", "Loyalty", "Referrals"] },
-  { label: "Marketing", tabs: ["Promotions", "Gallery", "Instagram", "LinkedIn", "SEO", "Event SEO", "GBP Posts", "Ads"] },
+  { label: "Marketing", tabs: ["Promotions", "Gallery", "Instagram", "LinkedIn", "SEO", "Event SEO", "GBP Posts", "Ads", "Email Marketing"] },
   { label: "Team & Careers", tabs: ["Team Members", "Job Listings"] },
   { label: "Finance", tabs: ["Inventory", "Vendor Payments", "Reconciliation", "Audit Report"] },
   { label: "Account", tabs: ["Profile"] },
@@ -928,6 +928,18 @@ export default function AdminDashboard() {
             {tab === "Promotions" && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <PromotionsTab />
+              </motion.div>
+            )}
+
+            {tab === "Email Marketing" && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-card border border-border rounded-2xl p-10 text-center">
+                <h3 className="font-heading text-lg font-semibold mb-2">Email Marketing</h3>
+                <p className="font-body text-sm text-muted-foreground mb-6 max-w-md mx-auto">
+                  Create campaigns and send them to subscribers, past guests, VIPs, or your loyalty members.
+                </p>
+                <a href="/email-marketing" className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-primary-foreground rounded-full font-body text-sm font-medium hover:opacity-90">
+                  Open Email Marketing
+                </a>
               </motion.div>
             )}
 
