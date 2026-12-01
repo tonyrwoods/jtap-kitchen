@@ -34,7 +34,7 @@ export default function GuaranteeDepositCard({ reservationId, partySize, perGues
         <div className="flex-1">
           <p className="font-heading text-lg font-semibold text-foreground">Guarantee your table</p>
           <p className="font-body text-sm text-muted-foreground mt-1 leading-relaxed">
-            Optional — your reservation is confirmed. Pay ${total.toFixed(2)} (${perGuest} per guest for {partySize} {partySize === 1 ? "guest" : "guests"}) to guarantee it.
+            Optional — your reservation is confirmed. Pay ${total.toFixed(2)} (${perGuest} per guest for {partySize} {partySize === 1 ? "guest" : "guests"}) to guarantee it. This deposit is <strong className="font-semibold text-foreground">refundable</strong>.
           </p>
           <button
             onClick={handlePay}

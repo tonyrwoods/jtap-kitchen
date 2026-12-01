@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import CompanionInviteForm from "@/components/CompanionInviteForm";
 import GuaranteeDepositCard from "@/components/reservations/GuaranteeDepositCard";
+import DepositPolicyNote from "@/components/reservations/DepositPolicyNote";
 import LargePartyPaymentCard from "@/components/reservations/LargePartyPaymentCard";
 import ComplementarySuggestions from "@/components/ComplementarySuggestions";
 import { trackPixel } from "@/lib/metaPixel";
@@ -261,6 +262,7 @@ export default function BookTable() {
 
       {/* Form */}
       <div className="max-w-2xl mx-auto px-6 py-12">
+        <DepositPolicyNote />
         <AnimatePresence mode="wait">
           {submitted ? (
             <motion.div
