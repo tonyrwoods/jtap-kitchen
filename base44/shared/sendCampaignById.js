@@ -27,6 +27,9 @@ export async function sendCampaignById(base44, campaignId) {
   } else if (segment === "VIP Guests (4+ people)") {
     const res = await base44.asServiceRole.entities.Reservation.list();
     emails = res.filter(r => r.party_size >= 4).map(r => ({ email: r.email, name: r.guest_name }));
+  } else if (segment === "Loyalty Members") {
+    const members = await base44.asServiceRole.entities.TapRoomMember.filter({ status: "Active" });
+    emails = members.map(m => ({ email: m.email, name: m.guest_name || "" }));
   } else if (segment === "Saved Contact Group") {
     if (!campaign.contact_group_id) return { error: 'No contact group selected' };
     const group = await base44.asServiceRole.entities.ContactGroup.get(campaign.contact_group_id);

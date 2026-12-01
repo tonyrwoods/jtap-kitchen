@@ -12,6 +12,7 @@ const SEGMENTS = [
   { value: "Completed Guests", desc: "Guests who have dined with you" },
   { value: "Upcoming Reservations", desc: "Guests with confirmed future bookings" },
   { value: "VIP Guests (4+ people)", desc: "Groups of 4 or more guests" },
+  { value: "Loyalty Members", desc: "Active Tap Room Society members" },
   { value: "Saved Contact Group", desc: "Send to a saved user contact group" },
 ];
 
