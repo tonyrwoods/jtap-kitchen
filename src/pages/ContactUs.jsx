@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Mail, Phone, MapPin, Clock } from "lucide-react";
 import Tagline from "@/components/Tagline";
 import ConsentLinks from "@/components/ConsentLinks";
+import YelpBookingLinks from "@/components/YelpBookingLinks";
 import { toast } from "sonner";
 
 export default function ContactUs() {
@@ -198,6 +199,8 @@ export default function ContactUs() {
             </form>
           </div>
         </div>
+
+        <YelpBookingLinks />
       </div>
     </div>
   );
