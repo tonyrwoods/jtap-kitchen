@@ -21,17 +21,6 @@ export default async function(req) {
     if (req.method !== "POST") {
       return Response.json({ error: "Method not allowed" }, { status: 405 });
     }
-    const stripeSecret = secrets.get("STRIPE_SECRET_KEY");
-    if (!stripeSecret) {
-      console.error("create-reservation-deposit-checkout: STRIPE_SECRET_KEY not set");
-      return Response.json({ error: "Payments not configured" }, { status: 500 });
-    }
-    const appUrl = resolveAppUrl(req);
-    if (!appUrl) {
-      console.error("create-reservation-deposit-checkout: no app URL");
-      return Response.json({ error: "Payments not configured" }, { status: 500 });
-    }
-
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
     const reservationId = String(body.reservationId || "").trim();
@@ -39,7 +28,17 @@ export default async function(req) {
       return Response.json({ error: "Missing reservation id" }, { status: 400 });
     }
 
-    const reservation = await base44.asServiceRole.entities.Reservation.get(reservationId);
+    // Only an administrator may collect a recorded balance or preview its quote.
+    // Public guest checkout continues to use the standard server-calculated price.
+    const collectFees = body.collectFees === true;
+    if (collectFees || body.previewOnly === true) {
+      const user = await base44.auth.me().catch((e) => e.status === 401 ? null : Promise.reject(e));
+      if (user?.role !== "admin") return Response.json({ error: "Forbidden" }, { status: 403 });
+      if (!collectFees) return Response.json({ error: "Fee collection is required for a preview." }, { status: 400 });
+    }
+
+    const reservation = await base44.asServiceRole.entities.Reservation.get(reservationId)
+      .catch((e) => e.status === 404 ? null : Promise.reject(e));
     console.log("create-reservation-deposit-checkout: reservation loaded", { reservationId, status: reservation?.status, deposit_status: reservation?.deposit_status });
     if (!reservation) {
       return Response.json({ error: "Reservation not found" }, { status: 400 });
@@ -53,28 +52,48 @@ export default async function(req) {
       return Response.json({ error: "This reservation is no longer eligible for deposit checkout." }, { status: 400 });
     }
 
-    // Resolve deposit amount from AppSettings (server-authoritative)
-    const settingsList = await base44.asServiceRole.entities.AppSettings.list();
-    const settings = Array.isArray(settingsList) ? settingsList[0] : settingsList?.items?.[0];
-    if (!settings) {
-      return Response.json({ error: "Settings not configured" }, { status: 500 });
+    // Admin collection honors the saved amount due, including partial payments
+    // and waived deposits, rather than reapplying the standard large-party fees.
+    const recordedAmount = Number(reservation.deposit_amount);
+    const usesRecordedAmount = collectFees && Number.isFinite(recordedAmount) && recordedAmount > 0;
+    let depositPerGuest = 0;
+    if (!usesRecordedAmount) {
+      const settingsList = await base44.asServiceRole.entities.AppSettings.list();
+      const settings = Array.isArray(settingsList) ? settingsList[0] : settingsList?.items?.[0];
+      if (!settings) return Response.json({ error: "Settings not configured" }, { status: 500 });
+      depositPerGuest = Number(settings.reservation_deposit_amount) || 10;
     }
-
-    const depositPerGuest = Number(settings.reservation_deposit_amount) || 10;
-    // Large parties also pay the non-refundable booking fee up front.
-    const largePartyFee = Number(reservation.large_party_fee) || 0;
-    const deposit = largePartyFee + depositPerGuest * (Number(reservation.party_size) || 1);
-    if (deposit < 0.5) {
+    const largePartyFee = collectFees && !usesRecordedAmount ? 300 : Number(reservation.large_party_fee) || 0;
+    const refundable = usesRecordedAmount ? 0 : depositPerGuest * (Number(reservation.party_size) || 1);
+    const deposit = Math.round((usesRecordedAmount ? recordedAmount : largePartyFee + refundable) * 100) / 100;
+    if (!Number.isFinite(deposit) || deposit < 0.5) {
       return Response.json({ error: "Deposit amount too low" }, { status: 400 });
     }
+    const quote = {
+      total: deposit, usesRecordedAmount, bookingFee: largePartyFee,
+      refundable, perGuest: depositPerGuest, depositNotes: reservation.deposit_notes || "",
+      requiresApproval: largePartyFee > 0,
+    };
+    if (body.previewOnly === true) return Response.json({ quote });
+    if (collectFees && body.expectedAmount !== undefined && Number(body.expectedAmount) !== deposit) {
+      return Response.json({ error: "The balance changed. Close and reopen Collect fees to review the current amount." }, { status: 409 });
+    }
 
+    const stripeSecret = secrets.get("STRIPE_SECRET_KEY");
+    const appUrl = resolveAppUrl(req);
+    if (!stripeSecret || !appUrl) {
+      console.error("create-reservation-deposit-checkout: payment configuration missing");
+      return Response.json({ error: "Payments not configured" }, { status: 500 });
+    }
     const params = new URLSearchParams();
     params.set("mode", "payment");
     params.set("line_items[0][price_data][currency]", "usd");
     params.set("line_items[0][price_data][unit_amount]", String(Math.round(deposit * 100)));
-    params.set("line_items[0][price_data][product_data][name]", largePartyFee > 0
-      ? `JTAP Kitchen Large Party Booking Fee & Deposit — Party of ${reservation.party_size}`
-      : `JTAP Kitchen Reservation Deposit — Party of ${reservation.party_size}`);
+    params.set("line_items[0][price_data][product_data][name]", usesRecordedAmount
+      ? `JTAP Kitchen Reservation Balance — Party of ${reservation.party_size}`
+      : largePartyFee > 0
+        ? `JTAP Kitchen Large Party Booking Fee & Deposit — Party of ${reservation.party_size}`
+        : `JTAP Kitchen Reservation Deposit — Party of ${reservation.party_size}`);
     params.set("line_items[0][quantity]", "1");
     params.set("client_reference_id", reservationId);
     params.set("metadata[reservation_id]", reservationId);
@@ -90,6 +109,7 @@ export default async function(req) {
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: params.toString(),
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!stripeRes.ok) {
@@ -109,6 +129,7 @@ export default async function(req) {
     try {
       await base44.asServiceRole.entities.Reservation.update(reservationId, {
         deposit_amount: deposit,
+        ...(collectFees && !usesRecordedAmount ? { large_party_fee: largePartyFee } : {}),
       });
       console.log("create-reservation-deposit-checkout: deposit amount saved", { reservationId, deposit });
     } catch (updateErr) {
@@ -118,7 +139,7 @@ export default async function(req) {
       });
     }
 
-    return Response.json({ redirectUrl });
+    return Response.json({ redirectUrl, ...(collectFees ? { quote } : {}) });
   } catch (err) {
     console.error("create-reservation-deposit-checkout: unhandled error", err, err?.response?.data);
     return Response.json({ error: "Internal error" }, { status: 500 });

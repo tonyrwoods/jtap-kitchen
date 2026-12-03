@@ -3,44 +3,49 @@ import { base44 } from "@/api/base44Client";
 import { X, Copy, Mail, Loader2, Check, Users, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 
-// Collects the up-front large-party payment on a reservation that was booked
-// (or upgraded) without going through the online large-party flow.
-// The $300 non-refundable fee is stamped on the reservation so the server-side
-// checkout charges fee + per-guest deposit; the guest pays via a Stripe link.
-const LARGE_PARTY_FEE = 300; // matches submitReservation + create-reservation-deposit-checkout
+// The server quotes the recorded balance when present, or the standard
+// large-party payment for a booking with no amount recorded yet.
 
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export default function CollectLargePartyFeesModal({ reservation, onClose, onUpdated }) {
-  const [perGuest, setPerGuest] = useState(10);
+  const [quote, setQuote] = useState(null);
+  const [quoteError, setQuoteError] = useState("");
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
   const [sent, setSent] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    base44.entities.AppSettings.list()
-      .then((rows) => {
-        const s = rows?.[0];
-        if (s && s.reservation_deposit_amount != null) setPerGuest(Number(s.reservation_deposit_amount));
-      })
-      .catch(() => {});
-  }, []);
+    let active = true;
+    setQuote(null);
+    setQuoteError("");
+    base44.functions.invoke("create-reservation-deposit-checkout", {
+      reservationId: reservation.id, collectFees: true, previewOnly: true,
+    }).then(({ data }) => {
+      if (active) {
+        if (data?.quote) setQuote(data.quote);
+        else setQuoteError(data?.error || "Could not load the payment amount.");
+      }
+    }).catch((err) => {
+      if (active) setQuoteError(err?.response?.data?.error || "Could not load the payment amount.");
+    });
+    return () => { active = false; };
+  }, [reservation.id]);
 
   const partySize = Number(reservation.party_size) || 0;
-  const refundable = perGuest * partySize;
-  const total = LARGE_PARTY_FEE + refundable;
+  const total = quote?.total || 0;
   const firstName = (reservation.guest_name || "").split(" ")[0] || "there";
 
   const createLink = async () => {
+    if (!quote) return;
     setBusy(true);
     try {
-      if (Number(reservation.large_party_fee) !== LARGE_PARTY_FEE) {
-        await base44.entities.Reservation.update(reservation.id, { large_party_fee: LARGE_PARTY_FEE });
-        onUpdated?.();
-      }
-      const res = await base44.functions.invoke("create-reservation-deposit-checkout", { reservationId: reservation.id });
+      const res = await base44.functions.invoke("create-reservation-deposit-checkout", {
+        reservationId: reservation.id, collectFees: true, expectedAmount: quote.total,
+      });
       if (res.data?.redirectUrl) {
+        setQuote(res.data.quote);
         setLink(res.data.redirectUrl);
         onUpdated?.();
       } else {
@@ -70,14 +75,15 @@ export default function CollectLargePartyFeesModal({ reservation, onClose, onUpd
         reservation_id: reservation.id,
         subject: `Payment for your party of ${partySize} — JTAP Kitchen`,
         message: `<p>Hi ${esc(firstName)},</p>
-<p>To hold your party of ${partySize} on <strong>${esc(reservation.date)} at ${esc(reservation.time)}</strong>, we collect the large-party payment up front:</p>
+<p>The amount due for your party of ${partySize} on <strong>${esc(reservation.date)} at ${esc(reservation.time)}</strong> is:</p>
 <ul>
-  <li>$300.00 non-refundable booking fee</li>
-  <li>$${refundable.toFixed(2)} refundable deposit ($${perGuest} × ${partySize} guests)</li>
+  ${quote.usesRecordedAmount
+    ? `<li>Outstanding balance: $${total.toFixed(2)}</li>${quote.depositNotes ? `<li>${esc(quote.depositNotes)}</li>` : ""}`
+    : `<li>$${quote.bookingFee.toFixed(2)} non-refundable booking fee</li><li>$${quote.refundable.toFixed(2)} refundable deposit ($${quote.perGuest} × ${partySize} guests)</li>`}
   <li><strong>Total due today: $${total.toFixed(2)}</strong></li>
 </ul>
 <p><a href="${link}" style="display:inline-block;background:#C89B4F;color:#000;padding:12px 24px;border-radius:24px;text-decoration:none;font-weight:600;">Pay $${total.toFixed(2)} securely</a></p>
-<p>Once payment is received your reservation is locked in. Questions? Call us at 901-213-8085.</p>`,
+<p>${quote.requiresApproval ? "Once payment is received, your reservation will be sent for final approval." : "Once payment is received, your reservation balance will be marked paid."} Questions? Call us at 901-213-8085.</p>`,
       });
       setSent(true);
       toast.success("Payment link emailed to the guest");
@@ -105,28 +111,34 @@ export default function CollectLargePartyFeesModal({ reservation, onClose, onUpd
         </div>
 
         <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1.5 font-body text-sm">
-          <div className="flex justify-between gap-4">
-            <span className="text-muted-foreground">Non-refundable booking fee</span>
-            <span className="font-medium">${LARGE_PARTY_FEE.toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between gap-4">
-            <span className="text-muted-foreground">Refundable deposit (${perGuest} × {partySize})</span>
-            <span className="font-medium">${refundable.toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between gap-4 pt-1.5 border-t border-border">
-            <span className="font-semibold">Total due today</span>
-            <span className="font-semibold">${total.toFixed(2)}</span>
-          </div>
+          {quoteError ? <p role="alert" className="text-destructive">{quoteError}</p> : !quote ? (
+            <p role="status" className="flex items-center gap-2 text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Loading payment amount…</p>
+          ) : (
+            <>
+              {quote.usesRecordedAmount ? (
+                <div className="flex justify-between gap-4"><span className="text-muted-foreground">Outstanding balance</span><span className="font-medium">${total.toFixed(2)}</span></div>
+              ) : (
+                <>
+                  <div className="flex justify-between gap-4"><span className="text-muted-foreground">Non-refundable booking fee</span><span className="font-medium">${quote.bookingFee.toFixed(2)}</span></div>
+                  <div className="flex justify-between gap-4"><span className="text-muted-foreground">Refundable deposit (${quote.perGuest} × {partySize})</span><span className="font-medium">${quote.refundable.toFixed(2)}</span></div>
+                </>
+              )}
+              {quote.depositNotes && <p className="text-xs text-muted-foreground">{quote.depositNotes}</p>}
+              <div className="flex justify-between gap-4 pt-1.5 border-t border-border">
+                <span className="font-semibold">Total due today</span><span className="font-semibold">${total.toFixed(2)}</span>
+              </div>
+            </>
+          )}
         </div>
 
         {!link ? (
           <button
             onClick={createLink}
-            disabled={busy}
+            disabled={busy || !quote}
             className="mt-4 w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50"
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-            {busy ? "Creating payment link…" : `Create $${total.toFixed(2)} payment link`}
+            {busy ? "Creating payment link…" : quote ? `Create $${total.toFixed(2)} payment link` : quoteError ? "Payment amount unavailable" : "Loading payment amount…"}
           </button>
         ) : (
           <div className="mt-4 space-y-3">
@@ -160,7 +172,9 @@ export default function CollectLargePartyFeesModal({ reservation, onClose, onUpd
               </button>
             )}
             <p className="font-body text-xs text-muted-foreground">
-              Once the guest pays, the booking is marked deposit paid and returns to Pending Approval for a final check.
+              {quote?.requiresApproval
+                ? "Once the guest pays, the booking is marked deposit paid and returns to Pending Approval for a final check."
+                : "Once the guest pays, the recorded reservation balance is marked paid."}
             </p>
           </div>
         )}
