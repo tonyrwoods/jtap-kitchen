@@ -711,11 +711,14 @@ export default function AdminDashboard() {
                       <p className="font-body font-semibold">{r.guest_name}</p>
                       <p className="font-body text-sm text-muted-foreground">{r.email} · {r.phone}</p>
                       <p className="font-body text-sm text-muted-foreground mt-1">{r.date} at {r.time} · {r.party_size} guests</p>
-                      {(r.deposit_notes || Number(r.deposit_amount) > 0) && (
+                      {(Number(r.total_amount) > 0 || r.deposit_notes || Number(r.deposit_amount) > 0) && (
                         <p className={`font-body text-xs mt-1 ${r.deposit_status === "Paid" ? "text-green-700" : "text-amber-800"}`}>
-                          {Number(r.deposit_amount) > 0
-                            ? `Deposit: $${Number(r.deposit_amount).toFixed(2)} ${r.deposit_status === "Paid" ? "paid" : "pending"}`
-                            : `Deposit ${r.deposit_status || "Unpaid"}`}
+                          {Number(r.total_amount) > 0
+                            ? `Total $${Number(r.total_amount).toFixed(2)} · Paid $${(Number(r.amount_paid) || 0).toFixed(2)} · Balance $${Math.max(0, Number(r.total_amount) - (Number(r.amount_paid) || 0)).toFixed(2)}`
+                            : Number(r.deposit_amount) > 0
+                              ? `Deposit: $${Number(r.deposit_amount).toFixed(2)} ${r.deposit_status === "Paid" ? "paid" : "pending"}`
+                              : `Deposit ${r.deposit_status || "Unpaid"}`}
+                          {r.refundable_deposit_waived ? " · Refundable deposit waived" : ""}
                           {r.deposit_notes ? ` · ${r.deposit_notes}` : ""}
                         </p>
                       )}
@@ -748,7 +751,7 @@ export default function AdminDashboard() {
                         {resendingId === r.id ? <span className="w-3.5 h-3.5 border-2 border-muted-foreground/40 border-t-foreground rounded-full animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
                         Resend
                       </button>
-                      {Number(r.party_size) > 25 && r.deposit_status !== "Paid" && (
+                      {(Number(r.party_size) > 25 || Number(r.deposit_amount) > 0) && r.deposit_status !== "Paid" && (
                         <button onClick={() => setFeeReservation(r)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-body font-medium border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-colors shrink-0" aria-label="Collect large party fees">
                           Collect fees
                         </button>

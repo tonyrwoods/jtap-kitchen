@@ -14,6 +14,10 @@ export default function ReservationEditModal({ reservation, onSaved, onClose }) 
     special_requests: reservation.special_requests || "",
     admin_notes: reservation.admin_notes || "",
     sms_opt_in: reservation.sms_opt_in || false,
+    total_amount: reservation.total_amount ?? "",
+    amount_paid: reservation.amount_paid ?? "",
+    refundable_deposit_waived: reservation.refundable_deposit_waived || false,
+    deposit_notes: reservation.deposit_notes || "",
   });
   const [saving, setSaving] = useState(false);
   const [notifyGuest, setNotifyGuest] = useState(true);
@@ -25,6 +29,10 @@ export default function ReservationEditModal({ reservation, onSaved, onClose }) 
   const [sendingMsg, setSendingMsg] = useState(false);
   const [sendingResend, setSendingResend] = useState(false);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const totalNum = Number(form.total_amount) || 0;
+  const paidNum = Number(form.amount_paid) || 0;
+  const balance = Math.max(0, Math.round((totalNum - paidNum) * 100) / 100);
 
   const handleSendSms = async () => {
     setSendingSms(true);
@@ -102,7 +110,16 @@ export default function ReservationEditModal({ reservation, onSaved, onClose }) 
       special_requests: form.special_requests || null,
       admin_notes: form.admin_notes || null,
       sms_opt_in: !!form.sms_opt_in,
+      total_amount: totalNum || null,
+      amount_paid: paidNum,
+      refundable_deposit_waived: !!form.refundable_deposit_waived,
+      deposit_notes: form.deposit_notes || null,
     };
+    // A recorded total drives the balance staff collect: total minus payments received.
+    if (totalNum > 0) {
+      payload.deposit_amount = balance;
+      payload.deposit_status = balance <= 0 ? "Paid" : "Unpaid";
+    }
     try {
       await base44.entities.Reservation.update(reservation.id, payload);
       onSaved({ ...reservation, ...payload });
@@ -168,6 +185,37 @@ export default function ReservationEditModal({ reservation, onSaved, onClose }) 
           <div>
             <label className="font-body text-sm font-semibold mb-1 block">Party Size *</label>
             <input type="number" min="1" value={form.party_size} onChange={e => set("party_size", e.target.value)} className={inputCls} required />
+          </div>
+          <div className="rounded-lg bg-muted/40 border border-border p-3 space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="font-body text-sm font-semibold">Payment</label>
+              <span className="font-body text-xs text-muted-foreground">Recorded by staff</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="font-body text-xs text-muted-foreground mb-1 block">Reservation Total ($)</label>
+                <input type="number" step="0.01" min="0" inputMode="decimal" value={form.total_amount} onChange={e => set("total_amount", e.target.value)} className={inputCls} placeholder="0.00" />
+              </div>
+              <div>
+                <label className="font-body text-xs text-muted-foreground mb-1 block">Amount Paid ($)</label>
+                <input type="number" step="0.01" min="0" inputMode="decimal" value={form.amount_paid} onChange={e => set("amount_paid", e.target.value)} className={inputCls} placeholder="0.00" />
+              </div>
+            </div>
+            {totalNum > 0 && (
+              <p className="font-body text-xs text-muted-foreground">
+                Balance due: <span className="font-semibold text-foreground">${balance.toFixed(2)}</span>
+                {balance <= 0 ? " · Paid in full" : ""}
+              </p>
+            )}
+            <label className="flex items-center gap-2 cursor-pointer select-text">
+              <input type="checkbox" checked={form.refundable_deposit_waived} onChange={e => set("refundable_deposit_waived", e.target.checked)} className="w-4 h-4" />
+              <span className="font-body text-sm">Refundable deposit waived</span>
+            </label>
+            <div>
+              <label className="font-body text-xs text-muted-foreground mb-1 block">Deposit / payment notes</label>
+              <input value={form.deposit_notes} onChange={e => set("deposit_notes", e.target.value)} className={inputCls} placeholder="e.g. Non-refundable · refundable deposit waived" />
+            </div>
+            <p className="font-body text-xs text-muted-foreground">The balance due is the amount “Collect fees” charges the guest.</p>
           </div>
           <div className="rounded-lg bg-muted/40 border border-border p-3">
             <div className="flex items-center justify-between mb-1.5">

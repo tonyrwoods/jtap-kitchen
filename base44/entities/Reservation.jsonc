@@ -93,6 +93,22 @@
       "type": "number",
       "title": "Deposit Amount (USD)"
     },
+    "total_amount": {
+      "type": "number",
+      "title": "Reservation Total (USD)",
+      "description": "Full amount for the booking. The balance due is the total minus the amount paid."
+    },
+    "amount_paid": {
+      "type": "number",
+      "title": "Amount Paid (USD)",
+      "default": 0,
+      "description": "Payments received so far, including partial payments recorded by staff."
+    },
+    "refundable_deposit_waived": {
+      "type": "boolean",
+      "title": "Refundable Deposit Waived",
+      "default": false
+    },
     "large_party_fee": {
       "type": "number",
       "title": "Large Party Non-Refundable Fee (USD)",

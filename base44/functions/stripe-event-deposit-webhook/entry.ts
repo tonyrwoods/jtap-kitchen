@@ -116,15 +116,23 @@ export default async function(req) {
         // non-refundable fee + deposit is paid, the booking goes to the
         // restaurant manager for approval.
         const isLargeParty = Number(reservation.large_party_fee) > 0;
-        await db.entities.Reservation.update(reservationId, isLargeParty ? {
+        // Record what the guest just paid so a recorded total keeps an accurate balance.
+        const charged = Number(meta.deposit_amount) || Number(reservation.deposit_amount) || 0;
+        const total = Number(reservation.total_amount) || 0;
+        const amountPaid = Math.round(((Number(reservation.amount_paid) || 0) + charged) * 100) / 100;
+        const paymentFields = {
           deposit_status: "Paid",
-          status: "Pending Approval",
           stripe_payment_id: paymentId,
+          amount_paid: amountPaid,
+          ...(total > 0 ? { deposit_amount: Math.max(0, Math.round((total - amountPaid) * 100) / 100) } : {}),
+        };
+        await db.entities.Reservation.update(reservationId, isLargeParty ? {
+          ...paymentFields,
+          status: "Pending Approval",
         } : {
-          deposit_status: "Paid",
+          ...paymentFields,
           status: "Confirmed",
           confirmed_at: new Date().toISOString(),
-          stripe_payment_id: paymentId,
         });
         console.log("stripe-event-deposit-webhook: reservation deposit paid", { reservationId, isLargeParty });
         if (isLargeParty) {
