@@ -711,6 +711,14 @@ export default function AdminDashboard() {
                       <p className="font-body font-semibold">{r.guest_name}</p>
                       <p className="font-body text-sm text-muted-foreground">{r.email} · {r.phone}</p>
                       <p className="font-body text-sm text-muted-foreground mt-1">{r.date} at {r.time} · {r.party_size} guests</p>
+                      {(r.deposit_notes || Number(r.deposit_amount) > 0) && (
+                        <p className={`font-body text-xs mt-1 ${r.deposit_status === "Paid" ? "text-green-700" : "text-amber-800"}`}>
+                          {Number(r.deposit_amount) > 0
+                            ? `Deposit: $${Number(r.deposit_amount).toFixed(2)} ${r.deposit_status === "Paid" ? "paid" : "pending"}`
+                            : `Deposit ${r.deposit_status || "Unpaid"}`}
+                          {r.deposit_notes ? ` · ${r.deposit_notes}` : ""}
+                        </p>
+                      )}
                       {r.special_requests && <p className="font-body text-xs text-muted-foreground mt-1 italic">"{r.special_requests}"</p>}
                       {profile && (profile.dietary_restrictions?.length > 0 || profile.favorite_dishes) && (
                         <div className="mt-2 pt-2 border-t border-border space-y-1.5">

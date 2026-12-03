@@ -108,6 +108,11 @@
       ],
       "default": "Unpaid"
     },
+    "deposit_notes": {
+      "type": "string",
+      "title": "Deposit / Payment Notes",
+      "description": "Shown on the reservation in the admin dashboard, e.g. whether the pending balance is non-refundable or the refundable deposit was waived."
+    },
     "stripe_payment_id": {
       "type": "string",
       "title": "Stripe Payment ID"
