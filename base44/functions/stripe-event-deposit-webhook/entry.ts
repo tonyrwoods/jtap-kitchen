@@ -120,8 +120,10 @@ export default async function(req) {
         const charged = Number(meta.deposit_amount) || Number(reservation.deposit_amount) || 0;
         const total = Number(reservation.total_amount) || 0;
         const amountPaid = Math.round(((Number(reservation.amount_paid) || 0) + charged) * 100) / 100;
+        // A part payment leaves the rest of the balance collectible.
+        const fullyPaid = total <= 0 || amountPaid >= total - 0.005;
         const paymentFields = {
-          deposit_status: "Paid",
+          deposit_status: fullyPaid ? "Paid" : "Unpaid",
           stripe_payment_id: paymentId,
           amount_paid: amountPaid,
           ...(total > 0 ? { deposit_amount: Math.max(0, Math.round((total - amountPaid) * 100) / 100) } : {}),

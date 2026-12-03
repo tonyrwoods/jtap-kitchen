@@ -69,8 +69,21 @@ export default async function(req) {
     if (!Number.isFinite(deposit) || deposit < 0.5) {
       return Response.json({ error: "Deposit amount too low" }, { status: 400 });
     }
+    // An admin may collect only part of what is owed today; it never exceeds the balance.
+    let charge = deposit;
+    if (collectFees && body.amount !== undefined && body.amount !== null && body.amount !== "") {
+      const requested = Math.round(Number(body.amount) * 100) / 100;
+      if (!Number.isFinite(requested) || requested < 0.5) {
+        return Response.json({ error: "The amount to collect must be at least $0.50." }, { status: 400 });
+      }
+      if (requested > deposit + 0.005) {
+        return Response.json({ error: "That is more than the balance due." }, { status: 400 });
+      }
+      charge = requested;
+    }
     const quote = {
-      total: deposit, usesRecordedAmount, bookingFee: largePartyFee,
+      total: deposit, amount: charge, remaining: Math.round((deposit - charge) * 100) / 100,
+      usesRecordedAmount, bookingFee: largePartyFee,
       refundable, perGuest: depositPerGuest, depositNotes: reservation.deposit_notes || "",
       requiresApproval: largePartyFee > 0,
     };
@@ -88,7 +101,7 @@ export default async function(req) {
     const params = new URLSearchParams();
     params.set("mode", "payment");
     params.set("line_items[0][price_data][currency]", "usd");
-    params.set("line_items[0][price_data][unit_amount]", String(Math.round(deposit * 100)));
+    params.set("line_items[0][price_data][unit_amount]", String(Math.round(charge * 100)));
     params.set("line_items[0][price_data][product_data][name]", usesRecordedAmount
       ? `JTAP Kitchen Reservation Balance — Party of ${reservation.party_size}`
       : largePartyFee > 0
@@ -97,7 +110,7 @@ export default async function(req) {
     params.set("line_items[0][quantity]", "1");
     params.set("client_reference_id", reservationId);
     params.set("metadata[reservation_id]", reservationId);
-    params.set("metadata[deposit_amount]", String(deposit));
+    params.set("metadata[deposit_amount]", String(charge));
     if (reservation.email) params.set("customer_email", reservation.email);
     params.set("success_url", `${appUrl}/reserve/${reservation.confirm_token || reservationId}?deposit=paid`);
     params.set("cancel_url", `${appUrl}/book`);

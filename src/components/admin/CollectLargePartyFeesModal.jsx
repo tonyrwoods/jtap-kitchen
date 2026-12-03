@@ -11,6 +11,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</
 export default function CollectLargePartyFeesModal({ reservation, onClose, onUpdated }) {
   const [quote, setQuote] = useState(null);
   const [quoteError, setQuoteError] = useState("");
+  const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
   const [sent, setSent] = useState(false);
@@ -24,8 +25,10 @@ export default function CollectLargePartyFeesModal({ reservation, onClose, onUpd
       reservationId: reservation.id, collectFees: true, previewOnly: true,
     }).then(({ data }) => {
       if (active) {
-        if (data?.quote) setQuote(data.quote);
-        else setQuoteError(data?.error || "Could not load the payment amount.");
+        if (data?.quote) {
+          setQuote(data.quote);
+          setAmount(String(data.quote.total));
+        } else setQuoteError(data?.error || "Could not load the payment amount.");
       }
     }).catch((err) => {
       if (active) setQuoteError(err?.response?.data?.error || "Could not load the payment amount.");
@@ -35,6 +38,11 @@ export default function CollectLargePartyFeesModal({ reservation, onClose, onUpd
 
   const partySize = Number(reservation.party_size) || 0;
   const total = quote?.total || 0;
+  // A recorded balance can be collected in part: whatever is taken today comes off it.
+  const canPartPay = Boolean(quote?.usesRecordedAmount);
+  const collectAmount = Math.round((Number(amount) || 0) * 100) / 100;
+  const remaining = Math.max(0, Math.round((total - collectAmount) * 100) / 100);
+  const amountValid = !canPartPay || (collectAmount >= 0.5 && collectAmount <= total + 0.005);
   const firstName = (reservation.guest_name || "").split(" ")[0] || "there";
 
   const createLink = async () => {
@@ -43,6 +51,7 @@ export default function CollectLargePartyFeesModal({ reservation, onClose, onUpd
     try {
       const res = await base44.functions.invoke("create-reservation-deposit-checkout", {
         reservationId: reservation.id, collectFees: true, expectedAmount: quote.total,
+        amount: canPartPay ? collectAmount : quote.total,
       });
       if (res.data?.redirectUrl) {
         setQuote(res.data.quote);
@@ -78,11 +87,12 @@ export default function CollectLargePartyFeesModal({ reservation, onClose, onUpd
 <p>The amount due for your party of ${partySize} on <strong>${esc(reservation.date)} at ${esc(reservation.time)}</strong> is:</p>
 <ul>
   ${quote.usesRecordedAmount
-    ? `<li>Outstanding balance: $${total.toFixed(2)}</li>${quote.depositNotes ? `<li>${esc(quote.depositNotes)}</li>` : ""}`
+    ? `<li>Reservation balance: $${total.toFixed(2)}</li>${quote.depositNotes ? `<li>${esc(quote.depositNotes)}</li>` : ""}`
     : `<li>$${quote.bookingFee.toFixed(2)} non-refundable booking fee</li><li>$${quote.refundable.toFixed(2)} refundable deposit ($${quote.perGuest} × ${partySize} guests)</li>`}
-  <li><strong>Total due today: $${total.toFixed(2)}</strong></li>
+  <li><strong>Due today: $${collectAmount.toFixed(2)}</strong></li>
+  ${remaining > 0 ? `<li>Remaining balance after this payment: $${remaining.toFixed(2)}</li>` : ""}
 </ul>
-<p><a href="${link}" style="display:inline-block;background:#C89B4F;color:#000;padding:12px 24px;border-radius:24px;text-decoration:none;font-weight:600;">Pay $${total.toFixed(2)} securely</a></p>
+<p><a href="${link}" style="display:inline-block;background:#C89B4F;color:#000;padding:12px 24px;border-radius:24px;text-decoration:none;font-weight:600;">Pay $${collectAmount.toFixed(2)} securely</a></p>
 <p>${quote.requiresApproval ? "Once payment is received, your reservation will be sent for final approval." : "Once payment is received, your reservation balance will be marked paid."} Questions? Call us at 901-213-8085.</p>`,
       });
       setSent(true);
@@ -125,20 +135,34 @@ export default function CollectLargePartyFeesModal({ reservation, onClose, onUpd
               )}
               {quote.depositNotes && <p className="text-xs text-muted-foreground">{quote.depositNotes}</p>}
               <div className="flex justify-between gap-4 pt-1.5 border-t border-border">
-                <span className="font-semibold">Total due today</span><span className="font-semibold">${total.toFixed(2)}</span>
+                <span className="font-semibold">Balance due</span><span className="font-semibold">${total.toFixed(2)}</span>
               </div>
             </>
           )}
         </div>
 
+        {quote && canPartPay && !link && (
+          <div className="mt-3">
+            <label className="font-body text-xs text-muted-foreground mb-1 block">Amount to collect today ($)</label>
+            <input
+              type="number" step="0.01" min="0.5" max={total} inputMode="decimal"
+              value={amount} onChange={(e) => setAmount(e.target.value)}
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            <p className={`font-body text-xs mt-1 ${amountValid ? "text-muted-foreground" : "text-destructive"}`}>
+              {amountValid ? `Balance after this payment: $${remaining.toFixed(2)}` : `Enter between $0.50 and $${total.toFixed(2)}.`}
+            </p>
+          </div>
+        )}
+
         {!link ? (
           <button
             onClick={createLink}
-            disabled={busy || !quote}
+            disabled={busy || !quote || !amountValid}
             className="mt-4 w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50"
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-            {busy ? "Creating payment link…" : quote ? `Create $${total.toFixed(2)} payment link` : quoteError ? "Payment amount unavailable" : "Loading payment amount…"}
+            {busy ? "Creating payment link…" : quote ? `Create $${collectAmount.toFixed(2)} payment link` : quoteError ? "Payment amount unavailable" : "Loading payment amount…"}
           </button>
         ) : (
           <div className="mt-4 space-y-3">
@@ -173,8 +197,10 @@ export default function CollectLargePartyFeesModal({ reservation, onClose, onUpd
             )}
             <p className="font-body text-xs text-muted-foreground">
               {quote?.requiresApproval
-                ? "Once the guest pays, the booking is marked deposit paid and returns to Pending Approval for a final check."
-                : "Once the guest pays, the recorded reservation balance is marked paid."}
+                ? "Once the guest pays, the booking returns to Pending Approval for a final check."
+                : remaining > 0
+                  ? `Once the guest pays, $${collectAmount.toFixed(2)} is recorded and $${remaining.toFixed(2)} stays on the balance.`
+                  : "Once the guest pays, the recorded reservation balance is marked paid."}
             </p>
           </div>
         )}
