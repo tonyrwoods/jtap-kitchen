@@ -1,0 +1,39 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "protect_waived_deposit",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "decide_waiver": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": "${ .trigger.app_user.role == \"admin\" or .trigger.data.service_role == true or ((.trigger.data.proposed.refundable_deposit_waived // false) == (.trigger.data.existing.refundable_deposit_waived // false)) }",
+              "reason": "Only an administrator can waive or restore the refundable deposit."
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Check who may waive the deposit",
+            "description": "Admins and the app's own server writes pass; anyone else must leave the waiver unchanged"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Only an administrator may set or clear the refundable-deposit waiver on a reservation. Guests and staff editing their own reservation keep every other field.",
+  "trigger": {
+    "condition": "${ .trigger.data.entity_name == \"Reservation\" }",
+    "config": {
+      "trigger_type": "hook",
+      "events": [],
+      "hook_type": "entity_before_write"
+    }
+  },
+  "name": "Protect Waived Deposit"
+}
