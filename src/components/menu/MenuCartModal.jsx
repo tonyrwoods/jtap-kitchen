@@ -113,7 +113,7 @@ export default function MenuCartModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
-      <div className="bg-card w-full sm:max-w-md max-h-[85vh] flex flex-col rounded-t-3xl sm:rounded-3xl shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-card w-full sm:max-w-md max-h-[85dvh] flex flex-col rounded-t-3xl sm:rounded-3xl shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-primary" />
@@ -180,7 +180,7 @@ export default function MenuCartModal({
               ))}
             </div>
 
-            <div className="border-t border-border px-5 py-4 space-y-3 shrink-0 bg-card rounded-b-3xl">
+            <div className="border-t border-border px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3 shrink-0 bg-card rounded-b-3xl">
               {mode === "dine_in" ? (
                 <div className="grid grid-cols-2 gap-2">
                   <div>

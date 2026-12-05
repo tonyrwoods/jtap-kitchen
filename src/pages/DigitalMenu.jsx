@@ -341,7 +341,7 @@ export default function DigitalMenu() {
       {cartCount > 0 && !cartOpen && (
         <button
           onClick={() => setCartOpen(true)}
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 bg-primary text-primary-foreground px-5 py-3 rounded-full shadow-xl hover:opacity-90 transition-opacity"
+          className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 bg-primary text-primary-foreground px-5 py-3 rounded-full shadow-xl hover:opacity-90 transition-opacity"
         >
           <ShoppingBag className="w-5 h-5" />
           <span className="font-body text-sm font-semibold">{cartCount} {cartCount === 1 ? "item" : "items"}</span>
