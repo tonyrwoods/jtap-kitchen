@@ -4,6 +4,7 @@
 //   metadata.reservation_id → mark Reservation deposit Paid + confirm
 //   metadata.inquiry_id      → mark EventCenterInquiry deposit Paid + email
 // Idempotent: only acts while deposit_status is still "Unpaid". Public endpoint.
+// A missing/deleted record answers 404 instead of throwing, so Stripe does not retry.
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.48";
 import { secrets } from "base44:runtime";
@@ -106,7 +107,12 @@ export default async function(req) {
     // Route by metadata: reservation_id → reservation deposit, inquiry_id → event deposit.
     if (meta.reservation_id) {
       const reservationId = meta.reservation_id;
-      const reservation = await db.entities.Reservation.get(reservationId);
+      let reservation = null;
+      try {
+        reservation = await db.entities.Reservation.get(reservationId);
+      } catch (lookupErr) {
+        console.error("stripe-event-deposit-webhook: reservation lookup failed", { reservationId, message: lookupErr?.message });
+      }
       if (!reservation) {
         console.error("stripe-event-deposit-webhook: reservation not found", reservationId);
         return Response.json({ error: "Reservation not found" }, { status: 404 });
@@ -156,7 +162,12 @@ export default async function(req) {
       return Response.json({ error: "No deposit reference on session" }, { status: 400 });
     }
 
-    const inquiry = await db.entities.EventCenterInquiry.get(inquiryId);
+    let inquiry = null;
+    try {
+      inquiry = await db.entities.EventCenterInquiry.get(inquiryId);
+    } catch (lookupErr) {
+      console.error("stripe-event-deposit-webhook: inquiry lookup failed", { inquiryId, message: lookupErr?.message });
+    }
     if (!inquiry) {
       console.error("stripe-event-deposit-webhook: inquiry not found", inquiryId);
       return Response.json({ error: "Inquiry not found" }, { status: 404 });

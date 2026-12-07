@@ -107,7 +107,11 @@ export default async function(req) {
       : largePartyFee > 0
         ? `JTAP Kitchen Large Party Booking Fee & Deposit — Party of ${reservation.party_size}`
         : `JTAP Kitchen Reservation Deposit — Party of ${reservation.party_size}`);
+    params.set("line_items[0][price_data][product_data][tax_code]", "txcd_40060003");
     params.set("line_items[0][quantity]", "1");
+    // Stripe Tax: prepared food, calculated from the guest's billing address.
+    params.set("automatic_tax[enabled]", "true");
+    params.set("billing_address_collection", "required");
     params.set("client_reference_id", reservationId);
     params.set("metadata[reservation_id]", reservationId);
     params.set("metadata[deposit_amount]", String(charge));

@@ -75,7 +75,11 @@ export default async function(req) {
     params.set("line_items[0][price_data][currency]", "usd");
     params.set("line_items[0][price_data][unit_amount]", String(Math.round(deposit * 100)));
     params.set("line_items[0][price_data][product_data][name]", `JTAP Kitchen Event Deposit — ${inquiry.package || "Event"}`);
+    params.set("line_items[0][price_data][product_data][tax_code]", "txcd_40060003");
     params.set("line_items[0][quantity]", "1");
+    // Stripe Tax: prepared food, calculated from the guest's billing address.
+    params.set("automatic_tax[enabled]", "true");
+    params.set("billing_address_collection", "required");
     params.set("client_reference_id", inquiryId);
     params.set("metadata[inquiry_id]", inquiryId);
     if (inquiry.package) params.set("metadata[package]", inquiry.package);
