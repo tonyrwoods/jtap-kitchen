@@ -198,23 +198,32 @@ function KDSInner() {
   const knownIds = useRef(new Set());
 
   const load = async () => {
-    const data = await base44.entities.Order.list("-created_date", 300);
-    // On first load, just seed the known set silently.
-    // On subsequent polls, alert + chime for any new order we haven't seen.
-    if (!loading && knownIds.current.size > 0) {
-      for (const o of data) {
-        if (!knownIds.current.has(o.id) && o.status !== "Served") {
-          const label = o.order_type === "takeout"
-            ? `Takeout — ${o.pickup_name || o.customer_name || "Guest"}`
-            : `Table ${o.table_number}`;
-          toast("🔔 New order — " + label, { duration: 4000 });
-          playOrderChime();
+    try {
+      const data = await base44.entities.Order.list("-created_date", 300);
+      // On first load, just seed the known set silently.
+      // On subsequent polls, alert + chime for any new order we haven't seen.
+      if (!loading && knownIds.current.size > 0) {
+        for (const o of data) {
+          if (!knownIds.current.has(o.id) && o.status !== "Served" && o.status !== "Cancelled") {
+            const label = o.order_type === "takeout"
+              ? `Takeout — ${o.pickup_name || o.customer_name || "Guest"}`
+              : `Table ${o.table_number}`;
+            toast("🔔 New order — " + label, { duration: 4000 });
+            playOrderChime();
+          }
         }
       }
+      data.forEach(o => knownIds.current.add(o.id));
+      setOrders(data);
+      setConnected(true);
+    } catch (err) {
+      // A dropped connection or server hiccup must not crash the kitchen screen.
+      // The 30s poll retries automatically, so keep the last known orders on screen.
+      console.warn("KDS: order refresh failed", err?.message);
+      setConnected(false);
+    } finally {
+      setLoading(false);
     }
-    data.forEach(o => knownIds.current.add(o.id));
-    setOrders(data);
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -259,21 +268,33 @@ function KDSInner() {
   }, []);
 
   const handleAdvance = async (id, nextStatus) => {
-    await base44.entities.Order.update(id, { status: nextStatus });
-    if (nextStatus === "Ready") toast.success("✅ Order ready — notify server!");
-    if (nextStatus === "Served") toast.success("🍽️ Order served!");
+    try {
+      await base44.entities.Order.update(id, { status: nextStatus });
+      if (nextStatus === "Ready") toast.success("✅ Order ready — notify server!");
+      if (nextStatus === "Served") toast.success("🍽️ Order served!");
+    } catch (err) {
+      console.warn("KDS: status update failed", err?.message);
+      setConnected(false);
+      toast.error("Couldn't update that order — try again");
+    }
   };
 
   const handleRecall = async (order) => {
     const prev = { New: null, Preparing: "New", Ready: "Preparing" };
     const previousStatus = prev[order.status];
     if (!previousStatus) return;
-    await base44.entities.Order.update(order.id, { status: previousStatus });
-    toast("↩️ Order recalled to " + previousStatus);
+    try {
+      await base44.entities.Order.update(order.id, { status: previousStatus });
+      toast("↩️ Order recalled to " + previousStatus);
+    } catch (err) {
+      console.warn("KDS: recall failed", err?.message);
+      setConnected(false);
+      toast.error("Couldn't recall that order — try again");
+    }
   };
 
-  // Only show active orders (exclude Served) in KDS lanes
-  const activeOrders = orders.filter(o => o.status !== "Served");
+  // Only show real kitchen work in KDS lanes (exclude Served and Cancelled)
+  const activeOrders = orders.filter(o => o.status !== "Served" && o.status !== "Cancelled");
   const grouped = KDS_STATUSES.reduce((acc, s) => {
     acc[s] = activeOrders.filter(o => o.status === s);
     return acc;
