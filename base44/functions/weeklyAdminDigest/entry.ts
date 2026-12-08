@@ -16,18 +16,27 @@ Deno.serve(async (req) => {
     const weekAgoStr = oneWeekAgo.toISOString().slice(0, 10);
 
     // Fetch all data in parallel
-    const [reservations, reviews, giftCards, members, admins] = await Promise.all([
+    const [reservations, reviews, giftCards, members, admins, paymentEvents] = await Promise.all([
       base44.asServiceRole.entities.Reservation.list('-created_date', 200),
       base44.asServiceRole.entities.Review.list('-created_date', 200),
       base44.asServiceRole.entities.GiftCard.list('-created_date', 200),
       base44.asServiceRole.entities.LoyaltyMember.list('-created_date', 200),
       base44.asServiceRole.entities.User.filter({ role: 'admin' }),
+      base44.asServiceRole.entities.PaymentEventLog.list('-received_at', 200),
     ]);
 
     const newReservations = reservations.filter(r => r.created_date >= weekAgoStr);
     const newReviews = reviews.filter(r => r.created_date >= weekAgoStr);
     const newGiftCards = giftCards.filter(g => g.created_date >= weekAgoStr);
     const newMembers = members.filter(m => m.created_date >= weekAgoStr);
+
+    // Payments Stripe could not apply this week: money may have been taken
+    // without the booking being updated. Old entries stay in the log, so the
+    // digest only reports the last seven days.
+    const weekAgoIso = oneWeekAgo.toISOString();
+    const paymentProblems = paymentEvents.filter(
+      (e) => e.status === 'Needs Attention' && (e.received_at || e.created_date || '') >= weekAgoIso
+    );
 
     const confirmedRes = newReservations.filter(r => r.status === 'Confirmed');
     const pendingRes = newReservations.filter(r => r.status === 'Pending');
@@ -37,6 +46,29 @@ Deno.serve(async (req) => {
     const giftCardRevenue = newGiftCards.reduce((s, g) => s + (g.amount || 0), 0).toFixed(2);
 
     const weekLabel = `${oneWeekAgo.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+
+    const paymentProblemRows = paymentProblems.slice(0, 5).map(e => {
+      const when = e.received_at || e.created_date;
+      const day = when ? new Date(when).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+      const amount = Number(e.amount) > 0 ? ` · $${Number(e.amount).toFixed(2)}` : '';
+      return `<tr style="border-bottom:1px solid #fecaca;">
+        <td style="padding:8px 12px;font-size:13px;color:#991b1b;white-space:nowrap;">${day}</td>
+        <td style="padding:8px 12px;font-size:13px;color:#991b1b;">${e.summary || e.event_type}${amount}</td>
+      </tr>`;
+    }).join('');
+
+    const paymentProblemsBlock = paymentProblems.length > 0 ? `
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:20px;margin-bottom:32px;">
+      <h2 style="font-size:18px;margin:0 0 8px;color:#991b1b;">
+        ${paymentProblems.length} payment${paymentProblems.length === 1 ? '' : 's'} ${paymentProblems.length === 1 ? 'needs' : 'need'} attention
+      </h2>
+      <p style="color:#991b1b;font-size:13px;margin:0 0 16px;">
+        A payment may have been taken without the booking being updated. Review these under Finance &rarr; Payment Events in the admin dashboard.
+      </p>
+      <table style="width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;border:1px solid #fecaca;">
+        <tbody>${paymentProblemRows}</tbody>
+      </table>
+    </div>` : '';
 
     const recentReservationsRows = newReservations.slice(0, 8).map(r =>
       `<tr style="border-bottom:1px solid #eee;">
@@ -87,6 +119,8 @@ Deno.serve(async (req) => {
       </div>
     </div>
 
+    ${paymentProblemsBlock}
+
     ${newReservations.length > 0 ? `
     <h2 style="font-size:18px;margin:0 0 16px;color:#1a1a1a;">📅 New Reservations</h2>
     <table style="width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e5e5e5;margin-bottom:32px;">
@@ -123,7 +157,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    return Response.json({ success: true, sent_to: admins.length, reservations: newReservations.length });
+    return Response.json({ success: true, sent_to: admins.length, reservations: newReservations.length, payment_problems: paymentProblems.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
