@@ -1,0 +1,104 @@
+{
+  "name": "PaymentEventLog",
+  "type": "object",
+  "properties": {
+    "provider": {
+      "type": "string",
+      "title": "Payment Provider",
+      "enum": [
+        "Stripe",
+        "Base44 Payments"
+      ],
+      "enumColors": [
+        "purple",
+        "blue"
+      ],
+      "default": "Stripe"
+    },
+    "event_type": {
+      "type": "string",
+      "title": "Webhook Event Type"
+    },
+    "event_id": {
+      "type": "string",
+      "title": "Provider Event ID"
+    },
+    "status": {
+      "type": "string",
+      "title": "Outcome",
+      "enum": [
+        "Processed",
+        "Ignored",
+        "Needs Attention"
+      ],
+      "enumColors": [
+        "green",
+        "gray",
+        "red"
+      ],
+      "default": "Processed"
+    },
+    "reference_type": {
+      "type": "string",
+      "title": "Applies To",
+      "enum": [
+        "Reservation",
+        "Event Inquiry",
+        "Unknown"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "default": "Unknown"
+    },
+    "reference_id": {
+      "type": "string",
+      "title": "Linked Record ID"
+    },
+    "amount": {
+      "type": "number",
+      "title": "Amount (USD)"
+    },
+    "summary": {
+      "type": "string",
+      "title": "What Happened"
+    },
+    "error_message": {
+      "type": "string",
+      "title": "Error Detail"
+    },
+    "received_at": {
+      "type": "string",
+      "title": "Received At (ISO)"
+    }
+  },
+  "required": [
+    "provider",
+    "event_type",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

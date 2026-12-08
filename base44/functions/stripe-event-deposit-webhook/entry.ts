@@ -59,6 +59,20 @@ async function verifyStripeSignature(rawBody, signatureHeader, secret) {
   return JSON.parse(rawBody);
 }
 
+// Record every outcome so a payment that never lands is visible in the admin
+// dashboard instead of disappearing. Logging must never break fulfillment.
+async function logEvent(db, entry) {
+  try {
+    await db.entities.PaymentEventLog.create({
+      provider: "Stripe",
+      received_at: new Date().toISOString(),
+      ...entry,
+    });
+  } catch (logErr) {
+    console.error("stripe-event-deposit-webhook: event log failed", logErr?.message);
+  }
+}
+
 export default async function(req) {
   try {
     if (req.method !== "POST") {
@@ -80,10 +94,26 @@ export default async function(req) {
       event = await verifyStripeSignature(rawBody, signature, webhookSecret);
     } catch (err) {
       console.error("stripe-event-deposit-webhook: signature verification failed", err.message);
+      await logEvent(base44.asServiceRole, {
+        event_type: "signature_verification_failed",
+        event_id: "",
+        status: "Needs Attention",
+        reference_type: "Unknown",
+        summary: "A Stripe notification arrived but its signature could not be verified, so no payment was applied.",
+        error_message: err.message,
+      });
       return Response.json({ error: "Invalid signature" }, { status: 401 });
     }
 
     const session = event.data && event.data.object;
+    const db = base44.asServiceRole;
+    const meta = (session && session.metadata) || {};
+    const refId = (session && session.client_reference_id) || "";
+    const paymentId = (session && (session.payment_intent || session.id)) || null;
+    const referenceType = meta.reservation_id
+      ? "Reservation"
+      : (meta.inquiry_id || refId) ? "Event Inquiry" : "Unknown";
+    const referenceId = meta.reservation_id || meta.inquiry_id || refId || "";
 
     // Fulfill only when the session is actually paid: completed(paid) for card,
     // or async_payment_succeeded for delayed payment methods. For completed
@@ -96,13 +126,17 @@ export default async function(req) {
       // expired / async_payment_failed / completed-but-unpaid: no fulfillment.
       // The inquiry stays Unpaid so the team can see no payment landed.
       console.log("stripe-event-deposit-webhook: ignoring event", { type: event.type, payment_status: session && session.payment_status });
+      await logEvent(db, {
+        event_type: event.type,
+        event_id: event.id || "",
+        status: "Ignored",
+        reference_type: referenceType,
+        reference_id: referenceId,
+        amount: Number(meta.deposit_amount) || 0,
+        summary: `Received with no completed payment (${(session && session.payment_status) || "no payment status"}), so nothing was applied.`,
+      });
       return Response.json({ received: true, ignored: event.type });
     }
-
-    const db = base44.asServiceRole;
-    const meta = (session && session.metadata) || {};
-    const refId = (session && session.client_reference_id) || "";
-    const paymentId = (session && (session.payment_intent || session.id)) || null;
 
     // Route by metadata: reservation_id → reservation deposit, inquiry_id → event deposit.
     if (meta.reservation_id) {
@@ -115,6 +149,16 @@ export default async function(req) {
       }
       if (!reservation) {
         console.error("stripe-event-deposit-webhook: reservation not found", reservationId);
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: "Needs Attention",
+          reference_type: "Reservation",
+          reference_id: reservationId,
+          amount: Number(meta.deposit_amount) || 0,
+          summary: "A payment succeeded but the reservation it belongs to no longer exists, so the deposit was not applied.",
+          error_message: `Reservation ${reservationId} not found`,
+        });
         return Response.json({ error: "Reservation not found" }, { status: 404 });
       }
       // Idempotent per payment: a redelivered or resent event for a payment
@@ -122,6 +166,15 @@ export default async function(req) {
       // by hand) must never be added to the balance a second time.
       if (paymentId && reservation.stripe_payment_id === paymentId) {
         console.log("stripe-event-deposit-webhook: payment already recorded, skipping", { reservationId, paymentId });
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: "Ignored",
+          reference_type: "Reservation",
+          reference_id: reservationId,
+          amount: Number(meta.deposit_amount) || 0,
+          summary: "This payment was already recorded on the reservation, so it was not applied again.",
+        });
         return Response.json({ received: true, alreadyRecorded: true });
       }
       if (reservation.deposit_status === "Unpaid") {
@@ -150,6 +203,17 @@ export default async function(req) {
           confirmed_at: new Date().toISOString(),
         });
         console.log("stripe-event-deposit-webhook: reservation deposit paid", { reservationId, isLargeParty });
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: "Processed",
+          reference_type: "Reservation",
+          reference_id: reservationId,
+          amount: charged,
+          summary: isLargeParty
+            ? "Payment received — the large party was sent to a manager for approval."
+            : "Payment received and the reservation confirmed.",
+        });
         if (isLargeParty) {
           try {
             await notifyLargePartyApproval(base44, { ...reservation, deposit_status: "Paid" }, resolveAppUrl(req));
@@ -159,6 +223,15 @@ export default async function(req) {
         }
       } else {
         console.log("stripe-event-deposit-webhook: reservation already processed", { reservationId, status: reservation.deposit_status });
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: "Ignored",
+          reference_type: "Reservation",
+          reference_id: reservationId,
+          amount: Number(meta.deposit_amount) || 0,
+          summary: `The reservation was already marked ${reservation.deposit_status}, so nothing changed.`,
+        });
       }
       return Response.json({ received: true });
     }
@@ -166,6 +239,15 @@ export default async function(req) {
     const inquiryId = meta.inquiry_id || refId;
     if (!inquiryId) {
       console.error("stripe-event-deposit-webhook: session missing deposit reference", { id: session && session.id });
+      await logEvent(db, {
+        event_type: event.type,
+        event_id: event.id || "",
+        status: "Needs Attention",
+        reference_type: "Unknown",
+        amount: Number(meta.deposit_amount) || 0,
+        summary: "A payment succeeded but the checkout carried no reservation or inquiry reference, so it could not be applied.",
+        error_message: `Checkout session ${(session && session.id) || "unknown"} has no deposit reference`,
+      });
       return Response.json({ error: "No deposit reference on session" }, { status: 400 });
     }
 
@@ -177,6 +259,16 @@ export default async function(req) {
     }
     if (!inquiry) {
       console.error("stripe-event-deposit-webhook: inquiry not found", inquiryId);
+      await logEvent(db, {
+        event_type: event.type,
+        event_id: event.id || "",
+        status: "Needs Attention",
+        reference_type: "Event Inquiry",
+        reference_id: inquiryId,
+        amount: Number(meta.deposit_amount) || 0,
+        summary: "A payment succeeded but the event inquiry it belongs to no longer exists, so the deposit was not applied.",
+        error_message: `Event inquiry ${inquiryId} not found`,
+      });
       return Response.json({ error: "Inquiry not found" }, { status: 404 });
     }
 
@@ -192,8 +284,26 @@ export default async function(req) {
       } catch (mailErr) {
         console.error("stripe-event-deposit-webhook: confirmation email failed", mailErr.message);
       }
+      await logEvent(db, {
+        event_type: event.type,
+        event_id: event.id || "",
+        status: "Processed",
+        reference_type: "Event Inquiry",
+        reference_id: inquiryId,
+        amount: Number(inquiry.deposit_amount || 0),
+        summary: "Deposit received and the event inquiry marked paid.",
+      });
     } else {
       console.log("stripe-event-deposit-webhook: inquiry already processed", { inquiryId, status: inquiry.deposit_status });
+      await logEvent(db, {
+        event_type: event.type,
+        event_id: event.id || "",
+        status: "Ignored",
+        reference_type: "Event Inquiry",
+        reference_id: inquiryId,
+        amount: Number(inquiry.deposit_amount || 0),
+        summary: `The inquiry deposit was already ${inquiry.deposit_status}, so nothing changed.`,
+      });
     }
 
     return Response.json({ received: true });

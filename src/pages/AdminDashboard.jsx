@@ -52,6 +52,7 @@ import GuestProfilesTab from "../components/admin/GuestProfilesTab";
 import GuestFeedbackTab from "../components/admin/GuestFeedbackTab";
 import TableManagementTab from "../components/admin/TableManagementTab";
 import OrdersTab from "../components/admin/OrdersTab";
+import PaymentEventsTab from "../components/admin/PaymentEventsTab";
 import SelectDropdown from "../components/SelectDropdown";
 
 const TAB_GROUPS = [
@@ -62,7 +63,7 @@ const TAB_GROUPS = [
   { label: "Guests", tabs: ["Guest Profiles", "NPS Feedback", "Gift Cards", "Feedback", "Scorecards", "Loyalty", "Referrals"] },
   { label: "Marketing", tabs: ["Promotions", "Gallery", "Instagram", "LinkedIn", "SEO", "Event SEO", "GBP Posts", "Ads", "Email Marketing"] },
   { label: "Team & Careers", tabs: ["Team Members", "Job Listings"] },
-  { label: "Finance", tabs: ["Inventory", "Vendor Payments", "Reconciliation", "Audit Report"] },
+  { label: "Finance", tabs: ["Inventory", "Vendor Payments", "Reconciliation", "Audit Report", "Payment Events"] },
   { label: "Account", tabs: ["Profile"] },
   { label: "System", tabs: ["Changelog"] },
 ];
@@ -1004,6 +1005,12 @@ export default function AdminDashboard() {
             {tab === "Audit Report" && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <AuditReportTab />
+              </motion.div>
+            )}
+
+            {tab === "Payment Events" && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <PaymentEventsTab />
               </motion.div>
             )}
 
