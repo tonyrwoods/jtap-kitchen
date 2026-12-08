@@ -3,6 +3,19 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 const GRAPH_BASE = 'https://graph.instagram.com';
 const SYNC_LIMIT = 12;
 
+// Instagram's media links are signed and expire within days, which leaves the
+// homepage and the admin feed full of broken images. Store a permanent copy.
+async function persistImage(base44, mediaUrl, mediaId) {
+  const res = await fetch(mediaUrl, { signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(`Instagram image download failed (${res.status})`);
+  const type = res.headers.get('content-type') || 'image/jpeg';
+  const ext = type.includes('png') ? 'png' : type.includes('webp') ? 'webp' : 'jpg';
+  const { file_url } = await base44.asServiceRole.integrations.Core.UploadPublicFile({
+    file: new File([await res.arrayBuffer()], `instagram-${mediaId}.${ext}`, { type })
+  });
+  return file_url;
+}
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -52,12 +65,24 @@ export default async function(req) {
     const toCreate = [];
     const toUpdate = [];
 
-    for (const item of mediaItems) {
+    const payloads = await Promise.all(mediaItems.map(async (item) => {
       const ts = item.timestamp ? Date.parse(item.timestamp) : Date.now();
       // Newest posts get the most negative sort_order so they surface first (ascending sort)
       const sortOrder = -ts;
+      const match = existingByMediaId.get(item.id);
+      const stored = match?.image_url || '';
+      // Reuse only a copy we stored ourselves; an Instagram CDN link expires.
+      let imageUrl = stored;
+      if (!stored || /cdninstagram\.com|fbcdn\.net/.test(stored)) {
+        try {
+          imageUrl = await persistImage(base44, item.media_url, item.id);
+        } catch (imgErr) {
+          console.error('syncInstagramPosts: image persist failed', item.id, imgErr.message);
+          imageUrl = item.media_url;
+        }
+      }
       const payload = {
-        image_url: item.media_url,
+        image_url: imageUrl,
         caption: item.caption || '',
         sort_order: sortOrder,
         is_active: true,
@@ -65,13 +90,11 @@ export default async function(req) {
         permalink: item.permalink || '',
         is_synced: true
       };
-      const match = existingByMediaId.get(item.id);
-      if (match) {
-        toUpdate.push({ id: match.id, ...payload });
-      } else {
-        toCreate.push(payload);
-      }
-    }
+      return match ? { id: match.id, ...payload } : payload;
+    }));
+
+    toCreate.push(...payloads.filter((p) => !p.id));
+    toUpdate.push(...payloads.filter((p) => p.id));
 
     let created = 0;
     let updated = 0;
