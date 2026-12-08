@@ -117,6 +117,13 @@ export default async function(req) {
         console.error("stripe-event-deposit-webhook: reservation not found", reservationId);
         return Response.json({ error: "Reservation not found" }, { status: 404 });
       }
+      // Idempotent per payment: a redelivered or resent event for a payment
+      // already recorded on this reservation (including one staff reconciled
+      // by hand) must never be added to the balance a second time.
+      if (paymentId && reservation.stripe_payment_id === paymentId) {
+        console.log("stripe-event-deposit-webhook: payment already recorded, skipping", { reservationId, paymentId });
+        return Response.json({ received: true, alreadyRecorded: true });
+      }
       if (reservation.deposit_status === "Unpaid") {
         // Large parties (over 25 guests) are not auto-confirmed: once the
         // non-refundable fee + deposit is paid, the booking goes to the
