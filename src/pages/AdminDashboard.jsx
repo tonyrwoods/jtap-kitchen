@@ -53,6 +53,7 @@ import GuestFeedbackTab from "../components/admin/GuestFeedbackTab";
 import TableManagementTab from "../components/admin/TableManagementTab";
 import OrdersTab from "../components/admin/OrdersTab";
 import PaymentEventsTab from "../components/admin/PaymentEventsTab";
+import PaymentAttentionBanner from "../components/admin/PaymentAttentionBanner";
 import SelectDropdown from "../components/SelectDropdown";
 
 const TAB_GROUPS = [
@@ -457,6 +458,7 @@ export default function AdminDashboard() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                   {stats.map(s => <StatCard key={s.label} {...s} />)}
                 </div>
+                <PaymentAttentionBanner onOpen={() => setTab("Payment Events")} />
                 <MarketingKpiSnapshot />
                 <div className="bg-card border border-border rounded-2xl p-6">
                   <h3 className="font-heading text-lg font-semibold mb-4">Recent Reservations</h3>
