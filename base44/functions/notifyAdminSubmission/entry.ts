@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { sendTransactionalEmail } from '../../shared/sendTransactionalEmail.js';
 import { sendEmailViaGmail } from '../../shared/sendEmailViaGmail.js';
+import { esc as escapeHtml } from '../../shared/escapeHtml.js';
 
 export default async function(req) {
   try {
@@ -13,9 +14,6 @@ export default async function(req) {
     const { event, data } = body;
     const entityType = event?.entity_name;
     const d = data || {};
-
-    const escapeHtml = (text) => String(text || '')
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
     let subject, bodyHtml;
 
