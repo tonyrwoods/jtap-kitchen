@@ -435,6 +435,7 @@ async function sendTakeoutReceiptEmail(base44: any, order: any, to: string, char
     0
   );
   const paid = chargedTotal > 0 ? chargedTotal : subtotal;
+  const taxAmount = Math.max(0, Math.round((paid - subtotal) * 100) / 100);
   const pickupName = String(order.pickup_name || order.customer_name || "there").split(" ")[0];
   const confirmationNo = (order.id || "").slice(-6).toUpperCase();
 
@@ -458,6 +459,8 @@ async function sendTakeoutReceiptEmail(base44: any, order: any, to: string, char
       <p style="color:#555;line-height:1.7;margin:0 0 24px;">Your payment went through and your order is in the kitchen. We'll have it ready for pickup shortly.</p>
       <table style="width:100%;border-collapse:collapse;margin:0 0 20px;">${itemRows}</table>
       <div style="background:#f5f3f0;border-radius:12px;padding:20px;">
+        ${taxAmount > 0 ? `<div style="display:flex;justify-content:space-between;font-size:14px;margin:0 0 8px;"><span>Subtotal</span><span>$${subtotal.toFixed(2)}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;margin:0 0 8px;"><span>Sales Tax</span><span>$${taxAmount.toFixed(2)}</span></div>` : ""}
         <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:bold;"><span>Total Paid</span><span>$${paid.toFixed(2)}</span></div>
       </div>
       ${order.pickup_phone ? `<p style="margin:16px 0 0;font-size:14px;color:#555;">We'll call ${esc(order.pickup_phone)} when it's ready.</p>` : ""}

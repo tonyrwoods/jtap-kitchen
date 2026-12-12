@@ -213,9 +213,12 @@ export default function MenuCartModal({
               <input className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" placeholder="Order notes (optional)" value={orderNotes} onChange={(e) => setOrderNotes(e.target.value)} />
               <ConsentLinks text="By placing this order you agree to our" />
               <div className="flex items-center justify-between">
-                <span className="font-body text-sm text-muted-foreground">Total</span>
+                <span className="font-body text-sm text-muted-foreground">Subtotal</span>
                 <span className="font-heading text-xl font-bold">${total.toFixed(2)}</span>
               </div>
+              {mode === "takeout" && (
+                <p className="font-body text-xs text-muted-foreground text-right -mt-1">Sales tax added at payment.</p>
+              )}
               <button onClick={handlePlaceOrder} disabled={placing} className="w-full py-3 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                 {placing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                 {placing ? "Processing…" : pendingOrderId ? "Try payment again" : mode === "takeout" ? "Pay & Place Order" : "Place Order"}

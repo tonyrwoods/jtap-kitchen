@@ -73,6 +73,25 @@ export default async function(req: Request) {
       return Response.json({ error: "Order total must be at least $0.50" }, { status: 400 });
     }
 
+    // Sales tax on prepared food, charged at the rate saved in Operations Settings.
+    let taxRate = 9.25;
+    try {
+      const settingsList = await base44.asServiceRole.entities.AppSettings.list();
+      const settings = Array.isArray(settingsList) ? settingsList[0] : settingsList?.items?.[0];
+      if (settings?.tax_rate) taxRate = Number(settings.tax_rate);
+    } catch (settingsErr) {
+      console.error("create-takeout-checkout: tax rate lookup failed, using default", settingsErr?.message);
+    }
+    const taxAmount = Math.round(total * taxRate) / 100;
+    if (taxAmount >= 0.01) {
+      cartItems.push({
+        name: `Sales Tax (${taxRate}%)`,
+        quantity: 1,
+        price: taxAmount.toFixed(2),
+      });
+    }
+    const chargedTotal = Math.round((total + taxAmount) * 100) / 100;
+
     const productId = `takeout:${orderId}`;
     const productName = `Takeout Order — ${order.pickup_name || order.customer_name || "Guest"}`;
 
@@ -125,7 +144,7 @@ export default async function(req: Request) {
       productId,
       productName,
       quantity: 1,
-      amount: total.toFixed(2),
+      amount: chargedTotal.toFixed(2),
       currency: "USD",
     });
 
