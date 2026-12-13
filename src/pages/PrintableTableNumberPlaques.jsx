@@ -18,9 +18,11 @@ export default function PrintableTableNumberPlaques() {
   const qrRefs = useRef({});
 
   const appUrl = "https://jtapkitchen.com";
-  const payUrl = (n) => tokens[n]
-    ? `${appUrl}/pay-at-table?table=${n}&token=${tokens[n]}`
-    : `${appUrl}/pay-at-table?table=${n}`;
+  // The plaque QR opens the digital menu for that table with its signed token, so
+  // dine-in ordering goes to the right table and the guest can jump to bill & pay.
+  const tableUrl = (n) => tokens[n]
+    ? `${appUrl}/menu?table=${n}&token=${tokens[n]}`
+    : `${appUrl}/menu?table=${n}`;
 
   useEffect(() => {
     base44.entities.AppSettings.list('-updated_date', 5)
@@ -140,7 +142,7 @@ export default function PrintableTableNumberPlaques() {
             doc.setTextColor(...MUTED);
             doc.setFont("helvetica", "normal");
             doc.setFontSize(11);
-            doc.text("Scan to view bill & pay", cardX + cardW / 2, qrY + qrSize + 16, { align: "center" });
+            doc.text("Scan for menu, ordering & payment", cardX + cardW / 2, qrY + qrSize + 16, { align: "center" });
           }
         }
 
@@ -176,8 +178,9 @@ export default function PrintableTableNumberPlaques() {
         </div>
         <h1 className="font-heading text-3xl font-bold text-foreground">Table Number Plaques</h1>
         <p className="font-body text-muted-foreground max-w-xl mx-auto">
-          Printable table-number plaques for {name}. Choose how many tables (up to 15), toggle the pay-at-table QR code,
-          preview them, then download a ready-to-print PDF — one plaque per page.
+          Printable table-number plaques for {name}. Choose how many tables (up to 15), toggle the table QR code,
+          preview them, then download a ready-to-print PDF — one plaque per page. Each code opens that table's menu
+          for ordering and lets the guest view the bill and pay.
         </p>
       </div>
 
@@ -206,7 +209,7 @@ export default function PrintableTableNumberPlaques() {
             className="rounded"
           />
           <QrCode className="w-4 h-4 text-primary" />
-          Include pay-at-table QR code
+          Include table QR code (menu, ordering &amp; payment)
         </label>
         <button
           onClick={handleDownload}
@@ -242,10 +245,10 @@ export default function PrintableTableNumberPlaques() {
               {includeQr && (
                 <div className="flex flex-col items-center gap-1 mt-1">
                   <div className="p-1 bg-white rounded">
-                    <QRCodeCanvas value={payUrl(n)} size={72} fgColor="#1a1a1a" bgColor="#ffffff" />
+                    <QRCodeCanvas value={tableUrl(n)} size={72} fgColor="#1a1a1a" bgColor="#ffffff" />
                   </div>
                   <span className="font-body text-[8px] text-muted-foreground text-center leading-tight">
-                    Scan to view bill & pay
+                    Scan for menu, ordering & payment
                   </span>
                 </div>
               )}
@@ -262,7 +265,7 @@ export default function PrintableTableNumberPlaques() {
         {numbers.map((n) => (
           <div key={n} ref={(el) => { qrRefs.current[n] = el; }}>
             <QRCodeCanvas
-              value={payUrl(n)}
+              value={tableUrl(n)}
               size={300}
               fgColor="#1a1a1a"
               bgColor="#f8f4ec"

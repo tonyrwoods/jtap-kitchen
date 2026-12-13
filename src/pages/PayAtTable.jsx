@@ -127,6 +127,14 @@ export default function PayAtTable() {
             >
               Try Another Table
             </button>
+            {tokenParam && (
+              <Link
+                to={`/menu?table=${encodeURIComponent(tableNumber)}&token=${encodeURIComponent(tokenParam)}`}
+                className="mt-3 inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold hover:opacity-90"
+              >
+                <UtensilsCrossed className="w-4 h-4" /> Browse the Menu
+              </Link>
+            )}
           </div>
         ) : (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
@@ -222,7 +230,7 @@ export default function PayAtTable() {
 
             {/* Order more from menu */}
             <Link
-              to={`/menu?table=${encodeURIComponent(tableNumber)}`}
+              to={`/menu?table=${encodeURIComponent(tableNumber)}${tokenParam ? `&token=${encodeURIComponent(tokenParam)}` : ""}`}
               className="flex items-center justify-center gap-2 py-3 border border-primary/30 text-primary rounded-2xl font-body text-sm font-medium hover:bg-primary/5 transition-colors"
             >
               <UtensilsCrossed className="w-4 h-4" />

@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { motion } from "framer-motion";
-import { UtensilsCrossed, Wine, Printer, ShoppingBag, Plus, Minus, Search, X } from "lucide-react";
+import { UtensilsCrossed, Wine, Printer, ShoppingBag, Plus, Minus, Search, X, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import MenuCartModal from "@/components/menu/MenuCartModal";
 import { QRCodeCanvas } from "qrcode.react";
@@ -198,6 +199,15 @@ export default function DigitalMenu() {
               )}
               <span className="hidden sm:inline">Print Menu</span>
             </button>
+            {tableToken && (
+              <Link
+                to={`/pay-at-table?table=${encodeURIComponent(tableNum || "")}&token=${encodeURIComponent(tableToken)}`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-primary/40 bg-primary/5 text-primary font-body text-sm font-medium hover:bg-primary/10 transition-colors"
+              >
+                <Receipt className="w-4 h-4" />
+                <span className="hidden sm:inline">Bill &amp; Pay</span>
+              </Link>
+            )}
           </div>
           {view === "food" && (
             <>

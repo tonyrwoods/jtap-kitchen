@@ -51,13 +51,14 @@ import SeoContentDraftsTab from "../components/admin/SeoContentDraftsTab";
 import GuestProfilesTab from "../components/admin/GuestProfilesTab";
 import GuestFeedbackTab from "../components/admin/GuestFeedbackTab";
 import TableManagementTab from "../components/admin/TableManagementTab";
+import PrintableTableNumberPlaques from "./PrintableTableNumberPlaques";
 import OrdersTab from "../components/admin/OrdersTab";
 import PaymentEventsTab from "../components/admin/PaymentEventsTab";
 import PaymentAttentionBanner from "../components/admin/PaymentAttentionBanner";
 import SelectDropdown from "../components/SelectDropdown";
 
 const TAB_GROUPS = [
-  { label: "Operations", tabs: ["Overview", "Online Orders", "Operations Settings", "Opening Checklist", "End of Year Checklist", "Staff Roster", "Floor Plan"] },
+  { label: "Operations", tabs: ["Overview", "Online Orders", "Operations Settings", "Opening Checklist", "End of Year Checklist", "Staff Roster", "Floor Plan", "Table QR Plaques"] },
   { label: "Menu & Pricing", tabs: ["Menu Items", "Liquor Items", "Pricing Strategy", "Chef Highlights"] },
   { label: "Reservations", tabs: ["Reservations", "Calendar", "Waitlist", "Event Waitlist"] },
   { label: "Events", tabs: ["Ticketed Events", "Inquiries", "Talent", "Add-Ons"] },
@@ -837,6 +838,12 @@ export default function AdminDashboard() {
             {tab === "Floor Plan" && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
                 <TableManagementTab />
+              </motion.div>
+            )}
+
+            {tab === "Table QR Plaques" && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <PrintableTableNumberPlaques />
               </motion.div>
             )}
 
