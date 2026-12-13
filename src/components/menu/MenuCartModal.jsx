@@ -34,9 +34,10 @@ export default function MenuCartModal({
     const checkoutRes = await base44.functions.invoke("create-takeout-checkout", { orderId });
     if (checkoutRes.data?.redirectUrl) {
       window.location.href = checkoutRes.data.redirectUrl;
-      return;
+      return true;
     }
     toast.error("Could not start payment. Your order is saved but not paid.");
+    return false;
   };
 
   const selectedItems = items.filter((i) => quantities[i.id] > 0);
@@ -94,8 +95,17 @@ export default function MenuCartModal({
 
 
       if (mode === "takeout") {
-        setPendingOrderId(orderRes.data.order_id);
-        await startTakeoutCheckout(orderRes.data.order_id);
+        const orderId = orderRes.data.order_id;
+        let redirecting = false;
+        try {
+          redirecting = await startTakeoutCheckout(orderId);
+        } catch (err) {
+          toast.error("Could not start payment: " + (err.message || "unknown error"));
+        }
+        // Only flag the order as awaiting payment when checkout did not open, so a
+        // successful redirect never flashes the "Try payment again" state. The placed
+        // order is kept either way, so a retry pays it instead of creating a second one.
+        if (!redirecting) setPendingOrderId(orderId);
         setPlacing(false);
         return;
       } else {
