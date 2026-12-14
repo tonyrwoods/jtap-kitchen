@@ -44,11 +44,13 @@
       "enum": [
         "Reservation",
         "Event Inquiry",
+        "Banquet",
         "Unknown"
       ],
       "enumColors": [
         "blue",
         "purple",
+        "pink",
         "gray"
       ],
       "default": "Unknown"

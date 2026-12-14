@@ -138,6 +138,69 @@ export default async function(req) {
       return Response.json({ received: true, ignored: event.type });
     }
 
+    // Banquet (BEO) deposit paid through a payment link staff sent from Kitchen.
+    if (meta.banquet_beo_id) {
+      const beoId = meta.banquet_beo_id;
+      const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
+      const charged = round2(Number(meta.banquet_amount) || 0);
+      const total = round2(Number(meta.banquet_total) || 0);
+
+      let record = null;
+      try {
+        const found = await db.entities.BanquetPayment.filter({ beo_id: beoId }, { limit: 1 });
+        record = (found.items || found || [])[0] || null;
+      } catch (lookupErr) {
+        console.error("stripe-event-deposit-webhook: banquet lookup failed", { beoId, message: lookupErr?.message });
+      }
+      if (!record) {
+        record = await db.entities.BanquetPayment.create({
+          beo_id: beoId,
+          beo_number: meta.banquet_beo_number || "",
+          event_name: meta.banquet_event_name || "",
+          client_name: meta.banquet_client_name || "",
+          event_date: meta.banquet_event_date || "",
+          total_amount: total,
+          amount_paid: 0,
+        });
+      }
+
+      // Idempotent per payment, the same way reservations are handled.
+      if (paymentId && record.stripe_payment_id === paymentId) {
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: "Ignored",
+          reference_type: "Banquet",
+          reference_id: beoId,
+          amount: charged,
+          summary: "This banquet payment was already recorded, so it was not applied again.",
+        });
+        return Response.json({ received: true, alreadyRecorded: true });
+      }
+
+      const paid = round2((Number(record.amount_paid) || 0) + charged);
+      const knownTotal = round2(Number(record.total_amount) || total);
+      const status = knownTotal > 0 && paid >= knownTotal - 0.005 ? "Paid" : paid > 0 ? "Partial" : "Unpaid";
+      await db.entities.BanquetPayment.update(record.id, {
+        amount_paid: paid,
+        deposit_status: status,
+        last_payment_at: new Date().toISOString(),
+        stripe_payment_id: paymentId,
+        ...(knownTotal <= 0 && total > 0 ? { total_amount: total } : {}),
+      });
+      console.log("stripe-event-deposit-webhook: banquet payment recorded", { beoId, charged, paid, status });
+      await logEvent(db, {
+        event_type: event.type,
+        event_id: event.id || "",
+        status: "Processed",
+        reference_type: "Banquet",
+        reference_id: beoId,
+        amount: charged,
+        summary: `Payment received on ${meta.banquet_beo_number || beoId} — $${paid.toFixed(2)} paid of $${knownTotal.toFixed(2)}.`,
+      });
+      return Response.json({ received: true });
+    }
+
     // Route by metadata: reservation_id → reservation deposit, inquiry_id → event deposit.
     if (meta.reservation_id) {
       const reservationId = meta.reservation_id;

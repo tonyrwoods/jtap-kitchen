@@ -62,6 +62,10 @@
       "type": "string",
       "title": "Last Payment At (ISO)"
     },
+    "stripe_payment_id": {
+      "type": "string",
+      "title": "Stripe Payment ID"
+    },
     "notes": {
       "type": "string",
       "title": "Deposit / Payment Notes"

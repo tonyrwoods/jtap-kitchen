@@ -3,6 +3,7 @@ import { X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { paymentStatusFor, round2 } from "@/hooks/useBanquetPayments";
 import { paymentStatusMeta, formatBanquetDate } from "@/lib/banquetStatus";
+import BanquetPaymentRequest from "./BanquetPaymentRequest";
 
 // Mirrors the payment block on the Reservations editor: total, amount paid,
 // balance, refundable deposit waived and payment notes, saved by staff.
@@ -149,6 +150,8 @@ export default function BanquetPaymentModal({ row, onClose, savePayment }) {
             </button>
           </div>
         </form>
+
+        <BanquetPaymentRequest row={row} balance={balance} />
       </div>
     </div>
   );
