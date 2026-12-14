@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 
-// Banquet money lives here, not in the Ledger: the BEO API returns no totals.
 // One BanquetPayment record per event, keyed by the Ledger beo_id, so the
 // Banquet Payments tab and the Reservations list always read the same numbers.
+// Until staff record their own figures, the contract total and deposit paid
+// default to the amounts already on the BEO in the Ledger.
 
 export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -29,8 +30,8 @@ export default function useBanquetPayments() {
 
     return (eventsRes.data?.events || []).map((ev) => {
       const pay = byBeo.get(ev.beo_id) || null;
-      const total = round2(pay?.total_amount);
-      const paid = round2(pay?.amount_paid);
+      const total = round2(pay?.total_amount) || round2(ev.totals?.total);
+      const paid = round2(pay?.amount_paid) || round2(ev.billing?.deposit_paid);
       return {
         ...ev,
         payment: pay,
