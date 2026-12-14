@@ -6,7 +6,8 @@ import { CreditCard, Copy, Check, Mail, ExternalLink, Loader2 } from "lucide-rea
 // Sends the client a Stripe payment link for part or all of the Ledger balance.
 // The link itself is created server-side against the BEO's real balance.
 export default function BanquetPaymentRequest({ row, balance }) {
-  const [email, setEmail] = useState("");
+  // The client's email comes from the BEO in the Ledger.
+  const [email, setEmail] = useState(row.client_email || "");
   const [amount, setAmount] = useState(balance > 0 ? balance.toFixed(2) : "");
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
