@@ -105,6 +105,8 @@ export default function useBanquetPayments() {
       beo_number: row.beo_number,
       event_name: row.event_name,
       client_name: row.client_name,
+      client_email: row.client_email,
+      client_phone: row.client_phone,
       function_date: row.function_date,
       guest_count: row.guest_count,
       total_amount: row.total_amount,
@@ -112,6 +114,7 @@ export default function useBanquetPayments() {
       method: entry.method,
       reference: entry.reference,
       note: entry.note,
+      is_refund: Boolean(entry.is_refund),
     });
     if (res.data?.error) throw new Error(res.data.error);
     await refresh();

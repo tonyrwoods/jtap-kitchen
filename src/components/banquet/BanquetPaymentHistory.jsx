@@ -12,6 +12,7 @@ export default function BanquetPaymentHistory({ row, recordPayment, onRecorded }
   const [method, setMethod] = useState(METHODS[0]);
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
+  const [refund, setRefund] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const payments = Array.isArray(row.payments) ? [...row.payments].reverse() : [];
@@ -26,8 +27,10 @@ export default function BanquetPaymentHistory({ row, recordPayment, onRecorded }
     e.preventDefault();
     setBusy(true);
     try {
-      await recordPayment(row, { amount: value, method, reference, note });
-      toast.success(`Payment of $${value.toFixed(2)} recorded`);
+      await recordPayment(row, { amount: value, method, reference, note, is_refund: refund });
+      toast.success(
+        refund ? `Refund of $${value.toFixed(2)} recorded` : `Payment of $${value.toFixed(2)} recorded`
+      );
       setAmount("");
       setReference("");
       setNote("");
@@ -53,7 +56,11 @@ export default function BanquetPaymentHistory({ row, recordPayment, onRecorded }
           {payments.map((p, i) => (
             <li key={`${p.date}-${i}`} className="flex items-start justify-between gap-3 bg-card border border-border rounded-lg px-3 py-2">
               <div className="min-w-0">
-                <p className="font-body text-sm font-medium">${Number(p.amount || 0).toFixed(2)}</p>
+                <p className={`font-body text-sm font-medium ${Number(p.amount) < 0 ? "text-destructive" : ""}`}>
+                  {Number(p.amount) < 0
+                    ? `- $${Math.abs(Number(p.amount)).toFixed(2)}`
+                    : `$${Number(p.amount || 0).toFixed(2)}`}
+                </p>
                 <p className="font-body text-xs text-muted-foreground">
                   {formatBanquetDate(p.date)} · {p.method || "—"}
                   {p.reference ? ` · ${p.reference}` : ""}
@@ -115,13 +122,26 @@ export default function BanquetPaymentHistory({ row, recordPayment, onRecorded }
             className={inputCls}
           />
         </div>
+        <label className="flex items-center gap-2 font-body text-xs text-muted-foreground cursor-pointer select-text">
+          <input
+            type="checkbox"
+            checked={refund}
+            onChange={(e) => setRefund(e.target.checked)}
+            className="w-3.5 h-3.5"
+          />
+          Refund — money returned to the client
+        </label>
         <button
           type="submit"
           disabled={busy || !valid}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 border border-primary text-primary rounded-full font-body text-sm font-semibold hover:bg-primary/5 disabled:opacity-50"
+          className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full font-body text-sm font-semibold disabled:opacity-50 ${refund ? "border border-destructive text-destructive hover:bg-destructive/5" : "border border-primary text-primary hover:bg-primary/5"}`}
         >
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-          {busy ? "Recording…" : valid ? `Record $${value.toFixed(2)} payment` : "Record payment"}
+          {busy
+            ? "Recording…"
+            : valid
+              ? `Record $${value.toFixed(2)} ${refund ? "refund" : "payment"}`
+              : refund ? "Record refund" : "Record payment"}
         </button>
       </form>
     </div>

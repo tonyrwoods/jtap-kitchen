@@ -2,6 +2,8 @@
 // staff payment recorder, the reminder job and the Stripe webhook, so every
 // path records money and links the same way.
 
+import { sendEmailViaGmail } from './sendEmailViaGmail.js';
+
 export const LEDGER_URL = 'https://jtapledger.base44.app/functions/beoKitchenApi';
 
 export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -152,6 +154,8 @@ export async function upsertBanquetPayment(db, beo, patch) {
   if (beo.beo_number) identity.beo_number = beo.beo_number;
   if (beo.event_name) identity.event_name = beo.event_name;
   if (beo.client_name) identity.client_name = beo.client_name;
+  if (beo.client_email) identity.client_email = beo.client_email;
+  if (beo.client_phone) identity.client_phone = beo.client_phone;
   if (beo.function_date) identity.event_date = beo.function_date;
   const guests = Number(beo.guests?.guaranteed ?? beo.guests?.expected);
   if (guests > 0) identity.guest_count = guests;
@@ -167,6 +171,48 @@ export async function upsertBanquetPayment(db, beo, patch) {
     return { ...record, ...identity, ...patch };
   }
   return await db.entities.BanquetPayment.create({ ...identity, ...patch });
+}
+
+// Receipt for money received on a banquet. Best effort: a mail failure never
+// undoes the payment that was already recorded.
+export async function sendBanquetReceipt(base44, receipt) {
+  const to = String(receipt.to || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return false;
+  const firstName = String(receipt.clientName || '').split(' ')[0] || 'there';
+  const amount = round2(receipt.amount);
+  const remaining = Math.max(0, round2(receipt.remaining));
+  const body = `
+<div style="font-family:Inter,Arial,sans-serif;color:#1c1a17;line-height:1.6;max-width:600px">
+  <div style="background:#c48931;color:#000;padding:20px 28px;border-radius:24px 24px 0 0">
+    <p style="margin:0;font-size:18px;font-weight:700">JTAP Kitchen</p>
+  </div>
+  <div style="border:1px solid #e5e7eb;border-top:0;border-radius:0 0 24px 24px;padding:28px">
+    <p>Hi ${esc(firstName)},</p>
+    <p>Thank you — we have received your payment${receipt.eventName ? ` for <strong>${esc(receipt.eventName)}</strong>` : ''}${receipt.functionDate ? ` on <strong>${esc(receipt.functionDate)}</strong>` : ''}${receipt.beoNumber ? ` (${esc(receipt.beoNumber)})` : ''}.</p>
+    <p style="font-size:22px;font-weight:700;margin:20px 0 4px">${money(amount)}</p>
+    <p style="margin:0 0 16px;color:#78736d;font-size:14px">Payment received${receipt.method ? ` · ${esc(receipt.method)}` : ''}</p>
+    <p style="margin:0 0 20px;font-size:14px;line-height:1.9">
+      Total due on the event: <strong>${money(receipt.total)}</strong><br>
+      Paid to date: <strong>${money(receipt.paidToDate)}</strong><br>
+      Remaining balance: <strong>${money(remaining)}</strong>
+    </p>
+    ${remaining > 0 && receipt.url ? `<p style="margin:24px 0">
+      <a href="${receipt.url}" style="display:inline-block;background:#c48931;color:#000;padding:14px 28px;border-radius:24px;text-decoration:none;font-weight:700">Pay the remaining ${money(remaining)}</a>
+    </p>` : ''}
+    <p style="font-size:14px;color:#78736d">Keep this email as your receipt. Questions? Call us at 901-213-8085.</p>
+  </div>
+</div>`;
+  try {
+    await sendEmailViaGmail(base44, {
+      to,
+      subject: 'Payment received — JTAP Kitchen banquet',
+      body,
+    });
+    return true;
+  } catch (err) {
+    console.error('sendBanquetReceipt: email failed', err.message);
+    return false;
+  }
 }
 
 export function paymentEntry({ amount, method, reference, note, source, recordedBy, ledgerSynced }) {

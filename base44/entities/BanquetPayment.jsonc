@@ -18,6 +18,14 @@
       "type": "string",
       "title": "Client Name"
     },
+    "client_email": {
+      "type": "string",
+      "title": "Client Email"
+    },
+    "client_phone": {
+      "type": "string",
+      "title": "Client Phone"
+    },
     "event_date": {
       "type": "string",
       "title": "Event Date (YYYY-MM-DD)"
@@ -82,7 +90,7 @@
           },
           "amount": {
             "type": "number",
-            "title": "Amount (USD)"
+            "title": "Amount (USD, negative for refunds)"
           },
           "method": {
             "type": "string",

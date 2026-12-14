@@ -10,7 +10,7 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.48";
 import { secrets } from "base44:runtime";
 import { sendEventDepositEmail } from "../../shared/sendEventDepositEmail.js";
 import { notifyLargePartyApproval } from "../../shared/largePartyApproval.js";
-import { postLedgerPayment, paymentEntry } from "../../shared/banquetPayments.js";
+import { postLedgerPayment, paymentEntry, sendBanquetReceipt } from "../../shared/banquetPayments.js";
 
 function resolveAppUrl(req) {
   return req.headers.get("x-base44-app-url") || Deno.env.get("APP_URL") || "";
@@ -210,6 +210,19 @@ export default async function(req) {
           }),
         ],
         ...(knownTotal <= 0 && total > 0 ? { total_amount: total } : {}),
+      });
+      // Receipt to the client, from the details saved when the link was created.
+      await sendBanquetReceipt(base44, {
+        to: record.client_email,
+        clientName: record.client_name || meta.banquet_client_name,
+        eventName: record.event_name || meta.banquet_event_name,
+        functionDate: record.event_date || meta.banquet_event_date,
+        beoNumber: record.beo_number || meta.banquet_beo_number,
+        amount: charged,
+        method: "Card (Stripe)",
+        total: knownTotal,
+        paidToDate: paid,
+        remaining: Math.max(0, round2(knownTotal - paid)),
       });
       console.log("stripe-event-deposit-webhook: banquet payment recorded", { beoId, charged, paid, status });
       await logEvent(db, {
