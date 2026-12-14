@@ -65,6 +65,8 @@ export default async function (req: Request): Promise<Response> {
         return Response.json({ error: 'Create the payment link first.' }, { status: 400 });
       }
       const amount = round2(payload.amount);
+      const totalDue = round2(payload.total);
+      const remaining = Math.max(0, round2(totalDue - amount));
       const firstName = String(payload.client_name || '').split(' ')[0] || 'there';
       const body = `
 <div style="font-family:Inter,Arial,sans-serif;color:#1c1a17;line-height:1.6;max-width:600px">
@@ -75,7 +77,12 @@ export default async function (req: Request): Promise<Response> {
     <p>Hi ${esc(firstName)},</p>
     <p>Here is the secure payment link for your banquet${payload.event_name ? `, <strong>${esc(payload.event_name)}</strong>` : ''}${payload.function_date ? ` on <strong>${esc(payload.function_date)}</strong>` : ''}${payload.beo_number ? ` (${esc(payload.beo_number)})` : ''}.</p>
     <p style="font-size:22px;font-weight:700;margin:20px 0 4px">${money(amount)}</p>
-    <p style="margin:0 0 20px;color:#78736d;font-size:14px">Deposit toward your banquet balance</p>
+    <p style="margin:0 0 16px;color:#78736d;font-size:14px">Down payment toward your banquet balance</p>
+    ${totalDue > 0 ? `<p style="margin:0 0 20px;font-size:14px;line-height:1.9">
+      Total due on the event: <strong>${money(totalDue)}</strong><br>
+      Paying today: <strong>${money(amount)}</strong><br>
+      Remaining after this payment: <strong>${money(remaining)}</strong>
+    </p>` : ''}
     <p style="margin:24px 0">
       <a href="${url}" style="display:inline-block;background:#c48931;color:#000;padding:14px 28px;border-radius:24px;text-decoration:none;font-weight:700">Pay ${money(amount)} securely</a>
     </p>

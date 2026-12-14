@@ -69,6 +69,7 @@ export default function BanquetPaymentRequest({ row, balance }) {
         to: email.trim(),
         url: link,
         amount: charge,
+        total: balance,
         client_name: row.client_name,
         event_name: row.event_name,
         beo_number: row.beo_number,
@@ -119,13 +120,27 @@ export default function BanquetPaymentRequest({ row, balance }) {
           />
         </div>
       </div>
-      <p className={`font-body text-xs ${amountValid ? "text-muted-foreground" : "text-destructive"}`}>
-        {balance > 0
-          ? amountValid
-            ? `Balance due: $${balance.toFixed(2)}${charge < balance ? ` · $${(balance - charge).toFixed(2)} stays on the balance` : ""}`
-            : `Enter between $0.50 and $${balance.toFixed(2)}.`
-          : "This event has no balance outstanding."}
-      </p>
+      <div className="rounded-lg border border-border bg-card p-2.5 space-y-1">
+        <div className="flex justify-between gap-3 font-body text-xs">
+          <span className="text-muted-foreground">Total due on the event</span>
+          <span className="font-semibold">${balance.toFixed(2)}</span>
+        </div>
+        <div className="flex justify-between gap-3 font-body text-xs">
+          <span className="text-muted-foreground">Client pays today</span>
+          <span className="font-semibold">${(charge || 0).toFixed(2)}</span>
+        </div>
+        <div className="flex justify-between gap-3 font-body text-xs">
+          <span className="text-muted-foreground">Remaining after</span>
+          <span className="font-semibold">${Math.max(0, balance - charge).toFixed(2)}</span>
+        </div>
+      </div>
+      {!amountValid && (
+        <p className="font-body text-xs text-destructive">
+          {balance > 0
+            ? `Enter between $0.50 and $${balance.toFixed(2)}.`
+            : "This event has no balance outstanding."}
+        </p>
+      )}
 
       {!link ? (
         <button
