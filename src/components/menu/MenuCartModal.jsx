@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { base44 } from "@/api/base44Client";
 import { X, Plus, Minus, Trash2, ShoppingBag, CheckCircle, Loader2, UtensilsCrossed, Store, Info } from "lucide-react";
 import ConsentLinks from "@/components/ConsentLinks";
@@ -123,8 +124,10 @@ export default function MenuCartModal({
     setPlacing(false);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
+  // Rendered on the document body so the page's sticky header, fixed nav bar and
+  // mobile tab bar can never paint over the order sheet and hide its pay button.
+  return createPortal(
+    <div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
       <div className="bg-card w-full sm:max-w-md max-h-[85dvh] flex flex-col rounded-t-3xl sm:rounded-3xl shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-2">
@@ -253,6 +256,7 @@ export default function MenuCartModal({
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
