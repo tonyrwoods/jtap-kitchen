@@ -1,52 +1,46 @@
 import { useState } from "react";
-import { X, Loader2, DollarSign, CheckCircle2 } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { paymentStatusFor, round2 } from "@/hooks/useBanquetPayments";
 import { paymentStatusMeta, formatBanquetDate } from "@/lib/banquetStatus";
 
+// Mirrors the payment block on the Reservations editor: total, amount paid,
+// balance, refundable deposit waived and payment notes, saved by staff.
 export default function BanquetPaymentModal({ row, onClose, savePayment }) {
   const [total, setTotal] = useState(row.total_amount ? String(row.total_amount) : "");
-  const [payAmount, setPayAmount] = useState("");
+  const [paid, setPaid] = useState(row.amount_paid ? String(row.amount_paid) : "");
+  const [waived, setWaived] = useState(Boolean(row.refundable_deposit_waived));
   const [notes, setNotes] = useState(row.payment_notes || "");
   const [busy, setBusy] = useState(false);
 
   const totalNum = round2(total);
-  const status = paymentStatusFor(totalNum, row.amount_paid);
+  const paidNum = round2(paid);
+  const balance = Math.max(0, round2(totalNum - paidNum));
+  const status = paymentStatusFor(totalNum, paidNum);
   const meta = paymentStatusMeta(status);
-  const balance = Math.max(0, round2(totalNum - row.amount_paid));
 
-  const persist = async (updates, message) => {
+  const inputCls =
+    "w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring";
+
+  const handleSave = async (e) => {
+    e.preventDefault();
     setBusy(true);
     try {
+      const updates = {
+        total_amount: totalNum,
+        amount_paid: paidNum,
+        deposit_status: status,
+        refundable_deposit_waived: waived,
+        notes,
+      };
+      if (paidNum > round2(row.amount_paid)) updates.last_payment_at = new Date().toISOString();
       await savePayment(row, updates);
-      toast.success(message);
+      toast.success("Payment details saved");
       onClose();
     } catch (err) {
       toast.error(err?.response?.data?.error || err.message || "Could not save payment");
     }
     setBusy(false);
-  };
-
-  const saveDetails = () =>
-    persist({ total_amount: totalNum, deposit_status: status, notes }, "Payment details saved");
-
-  const recordPayment = () => {
-    const amount = round2(payAmount);
-    if (!(amount > 0)) {
-      toast.error("Enter the amount received");
-      return;
-    }
-    const paid = round2(row.amount_paid + amount);
-    persist(
-      {
-        total_amount: totalNum,
-        amount_paid: paid,
-        deposit_status: paymentStatusFor(totalNum, paid),
-        last_payment_at: new Date().toISOString(),
-        notes,
-      },
-      `Payment of $${amount.toFixed(2)} recorded`
-    );
   };
 
   return (
@@ -60,9 +54,7 @@ export default function BanquetPaymentModal({ row, onClose, savePayment }) {
       >
         <div className="flex items-start justify-between mb-4">
           <div>
-            <h3 className="font-heading text-lg font-semibold flex items-center gap-2">
-              <DollarSign className="w-4 h-4 text-primary" /> Banquet payment
-            </h3>
+            <h3 className="font-heading text-lg font-semibold">Banquet Payment</h3>
             <p className="font-body text-xs text-muted-foreground mt-1">
               {row.client_name} · {row.event_name} · {formatBanquetDate(row.function_date)}
             </p>
@@ -72,88 +64,91 @@ export default function BanquetPaymentModal({ row, onClose, savePayment }) {
           </button>
         </div>
 
-        <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-1.5 font-body text-sm">
-          <div className="flex justify-between gap-4">
-            <span className="text-muted-foreground">Contract total</span>
-            <span className="font-medium">${totalNum.toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between gap-4">
-            <span className="text-muted-foreground">Paid to date</span>
-            <span className="font-medium">${row.amount_paid.toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between gap-4 pt-1.5 border-t border-border">
-            <span className="font-semibold">Balance</span>
-            <span className="font-semibold">${balance.toFixed(2)}</span>
-          </div>
-          <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${meta.className}`}>
-            {meta.label}
-          </span>
-        </div>
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="rounded-lg bg-muted/40 border border-border p-3 space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="font-body text-sm font-semibold">Payment</label>
+              <span className="font-body text-xs text-muted-foreground">Recorded by staff</span>
+            </div>
 
-        <div className="mt-4 space-y-3">
-          <div>
-            <label className="font-body text-xs text-muted-foreground mb-1 block">Contract total ($)</label>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              inputMode="decimal"
-              value={total}
-              onChange={(e) => setTotal(e.target.value)}
-              placeholder="0.00"
-              className="w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-          <div>
-            <label className="font-body text-xs text-muted-foreground mb-1 block">Record a payment ($)</label>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="font-body text-xs text-muted-foreground mb-1 block">Contract Total ($)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  inputMode="decimal"
+                  value={total}
+                  onChange={(e) => setTotal(e.target.value)}
+                  className={inputCls}
+                  placeholder="0.00"
+                />
+              </div>
+              <div>
+                <label className="font-body text-xs text-muted-foreground mb-1 block">Amount Paid ($)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  inputMode="decimal"
+                  value={paid}
+                  onChange={(e) => setPaid(e.target.value)}
+                  className={inputCls}
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-body text-xs text-muted-foreground">
+                Balance due: <span className="font-semibold text-foreground">${balance.toFixed(2)}</span>
+                {totalNum > 0 && balance <= 0 ? " · Paid in full" : ""}
+              </p>
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${meta.className}`}>
+                {meta.label}
+              </span>
+            </div>
+
+            <label className="flex items-center gap-2 cursor-pointer select-text">
               <input
-                type="number"
-                step="0.01"
-                min="0"
-                inputMode="decimal"
-                value={payAmount}
-                onChange={(e) => setPayAmount(e.target.value)}
-                placeholder="Amount received"
-                className="flex-1 border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                type="checkbox"
+                checked={waived}
+                onChange={(e) => setWaived(e.target.checked)}
+                className="w-4 h-4"
               />
-              <button
-                onClick={recordPayment}
-                disabled={busy}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50"
-              >
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                Record
-              </button>
+              <span className="font-body text-sm">Refundable deposit waived</span>
+            </label>
+
+            <div>
+              <label className="font-body text-xs text-muted-foreground mb-1 block">Deposit / payment notes</label>
+              <input
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className={inputCls}
+                placeholder="e.g. Non-refundable · balance due 14 days before event"
+              />
             </div>
           </div>
-          <div>
-            <label className="font-body text-xs text-muted-foreground mb-1 block">Payment notes</label>
-            <textarea
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Deposit terms, balance due date, refundable amount…"
-              className="w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-        </div>
 
-        <div className="flex gap-2 mt-5">
-          <button
-            onClick={saveDetails}
-            disabled={busy}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 border border-border rounded-full font-body text-sm font-semibold hover:bg-muted transition-colors disabled:opacity-50"
-          >
-            Save details
-          </button>
-          <button
-            onClick={onClose}
-            className="px-5 py-2.5 rounded-full font-body text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Close
-          </button>
-        </div>
+          <div className="flex gap-3 pt-1">
+            <button
+              type="submit"
+              disabled={busy}
+              className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 bg-primary text-primary-foreground rounded-full font-body text-sm font-medium hover:opacity-90 disabled:opacity-50"
+            >
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              {busy ? "Saving…" : "Save Changes"}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-5 py-2.5 border border-border rounded-full font-body text-sm"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

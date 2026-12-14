@@ -39,6 +39,7 @@ export default function useBanquetPayments() {
         amount_paid: paid,
         balance: Math.max(0, round2(total - paid)),
         status_label: pay?.deposit_status === "Refunded" ? "Refunded" : paymentStatusFor(total, paid),
+        refundable_deposit_waived: Boolean(pay?.refundable_deposit_waived),
         payment_notes: pay?.notes || "",
       };
     });

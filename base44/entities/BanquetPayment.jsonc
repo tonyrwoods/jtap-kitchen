@@ -36,6 +36,11 @@
       "title": "Amount Paid (USD)",
       "default": 0
     },
+    "refundable_deposit_waived": {
+      "type": "boolean",
+      "title": "Refundable Deposit Waived",
+      "default": false
+    },
     "deposit_status": {
       "type": "string",
       "title": "Payment Status",
@@ -59,7 +64,7 @@
     },
     "notes": {
       "type": "string",
-      "title": "Payment Notes"
+      "title": "Deposit / Payment Notes"
     }
   },
   "required": [

@@ -37,6 +37,8 @@ export default function BanquetPaymentRow({ row, onManage }) {
           <span className={row.balance > 0 ? "font-semibold text-amber-800" : "font-semibold text-green-700"}>
             ${row.balance.toFixed(2)}
           </span>
+          {row.refundable_deposit_waived ? " · Refundable deposit waived" : ""}
+          {row.payment_notes ? ` · ${row.payment_notes}` : ""}
         </p>
       </div>
 
