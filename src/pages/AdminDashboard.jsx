@@ -17,6 +17,7 @@ import StaffRosterTab from "../components/admin/StaffRosterTab";
 import InventoryAdminTab from "../components/admin/InventoryAdminTab";
 import FeedbackManagementTab from "../components/admin/FeedbackManagementTab";
 import VendorPaymentsTab from "../components/admin/VendorPaymentsTab";
+import PnlSummaryTab from "../components/admin/PnlSummaryTab";
 import AuditReportTab from "../components/admin/AuditReportTab";
 import FeaturedDishesTab from "../components/admin/FeaturedDishesTab";
 import TeamMembersTab from "../components/admin/TeamMembersTab";
@@ -68,7 +69,7 @@ const TAB_GROUPS = [
   { label: "Guests", tabs: ["Guest Profiles", "NPS Feedback", "Gift Cards", "Feedback", "Scorecards", "Loyalty", "Referrals"] },
   { label: "Marketing", tabs: ["Promotions", "Gallery", "Instagram", "LinkedIn", "SEO", "Event SEO", "GBP Posts", "Ads", "Email Marketing"] },
   { label: "Team & Careers", tabs: ["Team Members", "Job Listings"] },
-  { label: "Finance", tabs: ["Inventory", "Vendor Payments", "Reconciliation", "Audit Report", "Payment Events"] },
+  { label: "Finance", tabs: ["P&L Summary", "Inventory", "Vendor Payments", "Reconciliation", "Audit Report", "Payment Events"] },
   { label: "Account", tabs: ["Profile"] },
   { label: "System", tabs: ["Changelog"] },
 ];
@@ -934,6 +935,12 @@ export default function AdminDashboard() {
             {tab === "Vendor Payments" && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
                 <VendorPaymentsTab />
+              </motion.div>
+            )}
+
+            {tab === "P&L Summary" && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+                <PnlSummaryTab />
               </motion.div>
             )}
 

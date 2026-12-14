@@ -81,6 +81,7 @@ const KDS = lazy(() => import('./pages/KDS'));
 const StaffShifts = lazy(() => import('./pages/StaffShifts'));
 const ReconciliationCenter = lazy(() => import('./pages/ReconciliationCenter'));
 const RevenueAnalytics = lazy(() => import('./pages/RevenueAnalytics'));
+const PnlSummary = lazy(() => import('./pages/PnlSummary'));
 const ReservationChat = lazy(() => import('./pages/ReservationChat'));
 
 const AuthenticatedApp = () => {
@@ -169,6 +170,7 @@ const AuthenticatedApp = () => {
         <Route path="/admin/points-analytics" element={<AdminPointsAnalytics />} />
         <Route path="/admin/referrals" element={<AdminReferrals />} />
         <Route path="/revenue-analytics" element={<RevenueAnalytics />} />
+        <Route path="/admin/pnl" element={<PnlSummary />} />
         <Route path="/dining-assistant" element={<ReservationChat />} />
         <Route path="/event-announce/:slug" element={<EventAnnouncement />} />
         <Route path="/scorecard/:slug" element={<PromotionScorecard />} />
