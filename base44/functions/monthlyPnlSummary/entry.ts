@@ -165,6 +165,65 @@ function summarizeSessions(sessions, extras) {
   };
 }
 
+// ---- Base44 Payments (Wix) -------------------------------------------------
+// Before the Stripe switch, takeout, table and gift card checkouts were taken
+// through Base44 Payments. Those charges live in Base44Purchase, not Stripe, so
+// they are read separately and reported beside the Stripe numbers.
+const BASE44_LABELS = {
+  takeout: "Takeout & Catering Orders",
+  tablepayment: "Dine-In Table Payments",
+  event: "Ticketed Events",
+  giftcard: "Gift Cards (a balance owed until used)",
+  other: "Other Payments",
+};
+
+function base44Category(productId) {
+  const prefix = String(productId || "").split(":")[0];
+  return BASE44_LABELS[prefix] ? prefix : "other";
+}
+
+function inRange(value, startIso, endIso) {
+  if (!value) return false;
+  const time = Date.parse(value);
+  return !Number.isNaN(time) && time >= Date.parse(startIso) && time < Date.parse(endIso);
+}
+
+function summarizeBase44Purchases(purchases, startIso, endIso) {
+  const paid = purchases.filter((p) => p.status === "paid" && inRange(p.paidAt || p.created_date, startIso, endIso));
+  const byCategory = new Map();
+  let gross = 0;
+
+  for (const purchase of paid) {
+    const key = base44Category(purchase.productId);
+    if (!byCategory.has(key)) byCategory.set(key, { key, label: BASE44_LABELS[key], count: 0, gross: 0 });
+    const row = byCategory.get(key);
+    const amount = Number(purchase.amount) || 0;
+    row.count += 1;
+    row.gross += amount;
+    gross += amount;
+  }
+
+  // A purchase marked canceled in the month is money given back.
+  const refunds = purchases
+    .filter((p) => p.status === "canceled" && inRange(p.canceledAt, startIso, endIso))
+    .reduce((total, p) => total + (Number(p.amount) || 0), 0);
+
+  const categories = [...byCategory.values()]
+    .map((row) => ({ ...row, gross: money(row.gross * 100) }))
+    .sort((a, b) => b.gross - a.gross);
+
+  const grossUsd = money(gross * 100);
+  const refundsUsd = money(refunds * 100);
+
+  return {
+    categories,
+    count: paid.length,
+    gross: grossUsd,
+    refunds: refundsUsd,
+    net: Math.round((grossUsd - refundsUsd) * 100) / 100,
+  };
+}
+
 function isStripePayment(payment) {
   return String(payment.method || "").toLowerCase().includes("stripe");
 }
@@ -235,18 +294,36 @@ function monthLabel(month) {
   return new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-function buildEmail(report) {
-  const rows = report.stripe.categories.map((c) => `
+function paymentBlock(title, data, note) {
+  const rows = data.categories.map((c) => `
     <tr>
       <td style="padding:9px 0;font-size:14px;border-bottom:1px solid #eee;">${esc(c.label)}</td>
       <td style="padding:9px 0;font-size:14px;text-align:right;border-bottom:1px solid #eee;">${c.count}</td>
       <td style="padding:9px 0;font-size:14px;text-align:right;border-bottom:1px solid #eee;white-space:nowrap;">${usd(c.gross)}</td>
     </tr>`).join("");
 
-  const feeLines = report.stripe.feesAvailable
-    ? `<tr><td style="padding:6px 0;font-size:14px;color:#555;">Stripe fees</td><td style="padding:6px 0;font-size:14px;text-align:right;">-${usd(report.stripe.fees)}</td></tr>
-       <tr><td style="padding:6px 0;font-size:14px;color:#555;">Refunds</td><td style="padding:6px 0;font-size:14px;text-align:right;">-${usd(report.stripe.refunds)}</td></tr>`
-    : `<tr><td colspan="2" style="padding:6px 0;font-size:12px;color:#999;">Stripe fees and refunds are not included yet: the app's Stripe key needs "Charges: read" permission.</td></tr>`;
+  const detail = data.feesAvailable === true
+    ? `<tr><td style="padding:6px 0;font-size:14px;color:#555;">Processing fees</td><td style="padding:6px 0;font-size:14px;text-align:right;">-${usd(data.fees)}</td></tr>
+       <tr><td style="padding:6px 0;font-size:14px;color:#555;">Refunds</td><td style="padding:6px 0;font-size:14px;text-align:right;">-${usd(data.refunds)}</td></tr>`
+    : `<tr><td style="padding:6px 0;font-size:12px;color:#999;">${esc(note || "")}</td></tr>`;
+
+  return `<h3 style="font-size:16px;margin:28px 0 10px;">${esc(title)}</h3>
+      <table style="width:100%;border-collapse:collapse;">
+        <tr style="color:#78736d;font-size:12px;text-transform:uppercase;letter-spacing:1px;">
+          <td style="padding:0 0 6px;">Category</td>
+          <td style="padding:0 0 6px;text-align:right;">Paid</td>
+          <td style="padding:0 0 6px;text-align:right;">Collected</td>
+        </tr>
+        ${rows || `<tr><td colspan="3" style="padding:12px 0;font-size:14px;color:#78736d;">No payments in this month.</td></tr>`}
+      </table>
+      <table style="width:100%;border-collapse:collapse;margin-top:10px;">
+        <tr><td style="padding:6px 0;font-size:14px;font-weight:bold;">Gross collected (${data.count} payments)</td><td style="padding:6px 0;font-size:14px;text-align:right;font-weight:bold;">${usd(data.gross)}</td></tr>
+        ${detail}
+        <tr><td style="padding:8px 0 0;font-size:15px;font-weight:bold;border-top:1px solid #eee;">Net</td><td style="padding:8px 0 0;font-size:15px;text-align:right;font-weight:bold;border-top:1px solid #eee;">${usd(data.net)}</td></tr>
+      </table>`;
+}
+
+function buildEmail(report) {
 
   const cateringRows = report.catering.month.rows.slice(0, 12).map((r) => `
     <tr>
@@ -263,7 +340,7 @@ function buildEmail(report) {
     </div>
     <div style="padding:36px;">
       <h2 style="font-size:22px;margin:0 0 6px;">${esc(report.label)} at a glance</h2>
-      <p style="color:#78736d;font-size:14px;line-height:1.6;margin:0 0 24px;">Money collected through Stripe plus catering taken outside Stripe, minus the costs this app records.</p>
+      <p style="color:#78736d;font-size:14px;line-height:1.6;margin:0 0 24px;">Money collected through Stripe and Base44 Payments, plus catering taken outside both, minus the costs this app records.</p>
 
       <table style="width:100%;border-collapse:collapse;margin:0 0 8px;">
         <tr>
@@ -278,20 +355,8 @@ function buildEmail(report) {
         </tr>
       </table>
 
-      <h3 style="font-size:16px;margin:28px 0 10px;">Stripe payments</h3>
-      <table style="width:100%;border-collapse:collapse;">
-        <tr style="color:#78736d;font-size:12px;text-transform:uppercase;letter-spacing:1px;">
-          <td style="padding:0 0 6px;">Category</td>
-          <td style="padding:0 0 6px;text-align:right;">Paid</td>
-          <td style="padding:0 0 6px;text-align:right;">Collected</td>
-        </tr>
-        ${rows || `<tr><td colspan="3" style="padding:12px 0;font-size:14px;color:#78736d;">No card payments in this month.</td></tr>`}
-      </table>
-      <table style="width:100%;border-collapse:collapse;margin-top:10px;">
-        <tr><td style="padding:6px 0;font-size:14px;font-weight:bold;">Gross collected (${report.stripe.count} payments)</td><td style="padding:6px 0;font-size:14px;text-align:right;font-weight:bold;">${usd(report.stripe.gross)}</td></tr>
-        ${feeLines}
-        <tr><td style="padding:8px 0 0;font-size:15px;font-weight:bold;border-top:1px solid #eee;">Stripe net</td><td style="padding:8px 0 0;font-size:15px;text-align:right;font-weight:bold;border-top:1px solid #eee;">${usd(report.stripe.net)}</td></tr>
-      </table>
+      ${paymentBlock("Stripe payments", report.stripe, "Processing fees and refunds are not included yet: the app's Stripe key needs Charges: read permission.")}
+      ${paymentBlock("Base44 Payments", report.base44Payments, "Platform fees are not included in this figure.")}
 
       <h3 style="font-size:16px;margin:28px 0 10px;">Catering &amp; banquet</h3>
       <p style="margin:0 0 10px;font-size:14px;line-height:1.7;">
@@ -354,25 +419,28 @@ export default async function(req) {
     const nowIso = new Date().toISOString();
 
     const db = base44.asServiceRole;
-    const [monthSessions, yearSessions, monthExtras, yearExtras, banquets, vendorPayments] = await Promise.all([
+    const [monthSessions, yearSessions, monthExtras, yearExtras, purchases, banquets, vendorPayments] = await Promise.all([
       fetchPaidSessions(stripeSecret, startIso, endIso),
       fetchPaidSessions(stripeSecret, yearStartIso, nowIso),
       fetchFeesAndRefunds(stripeSecret, startIso, endIso),
       fetchFeesAndRefunds(stripeSecret, yearStartIso, nowIso),
+      db.entities.Base44Purchase.list("-created_date", 500),
       db.entities.BanquetPayment.list("-event_date", 500),
       db.entities.VendorPayment.list("-paid_date", 500),
     ]);
 
     const stripe = summarizeSessions(monthSessions, monthExtras);
     const stripeYear = summarizeSessions(yearSessions, yearExtras);
+    const base44Payments = summarizeBase44Purchases(purchases, startIso, endIso);
+    const base44PaymentsYear = summarizeBase44Purchases(purchases, yearStartIso, nowIso);
     const catering = banquetSnapshot(banquets, month, year);
     const costsMonth = vendorCosts(vendorPayments, month);
     const costsYear = vendorCosts(vendorPayments, String(year));
 
     const monthsElapsed = Number(today.slice(5, 7));
-    const revenueNet = Math.round((stripe.net + catering.month.offlineCash) * 100) / 100;
+    const revenueNet = Math.round((stripe.net + base44Payments.net + catering.month.offlineCash) * 100) / 100;
     const contribution = Math.round((revenueNet - costsMonth.amount) * 100) / 100;
-    const ytdRevenue = Math.round((stripeYear.net + catering.year.offlineCash) * 100) / 100;
+    const ytdRevenue = Math.round((stripeYear.net + base44PaymentsYear.net + catering.year.offlineCash) * 100) / 100;
     const annualize = (value) => Math.round((value / monthsElapsed) * 12 * 100) / 100;
 
     const report = {
@@ -381,6 +449,7 @@ export default async function(req) {
       generatedAt: nowIso,
       appUrl: req.headers.get("x-base44-app-url") || Deno.env.get("APP_URL") || "https://jtapkitchen.com",
       stripe,
+      base44Payments,
       catering,
       costs: { month: { vendorPayments: costsMonth.amount, vendorCount: costsMonth.count } },
       month: { revenueNet, costs: costsMonth.amount, contribution },
@@ -389,6 +458,7 @@ export default async function(req) {
         throughLabel: `January–${monthLabel(month).split(" ")[0]}`,
         stripeNet: stripeYear.net,
         stripeGross: stripeYear.gross,
+        base44Net: base44PaymentsYear.net,
         cateringContracted: catering.year.contracted,
         cateringCollected: catering.year.collected,
         cateringBalance: catering.year.balance,

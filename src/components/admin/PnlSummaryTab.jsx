@@ -53,7 +53,7 @@ export default function PnlSummaryTab() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-heading text-2xl font-bold">Monthly P&amp;L</h2>
-          <p className="font-body text-sm text-muted-foreground">Stripe payments, catering, and the yearly projection.</p>
+          <p className="font-body text-sm text-muted-foreground">Card payments, catering, and the yearly projection.</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -96,9 +96,19 @@ export default function PnlSummaryTab() {
         <div className="space-y-5">
           <PnlStatCards data={data} />
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-            <PnlRevenueTable stripe={data.stripe} />
-            <PnlCateringList catering={data.catering} />
+            <PnlRevenueTable
+              title="Stripe payments"
+              subtitle="Takeout, table, ticket and gift card checkouts since the Stripe switch."
+              data={data.stripe}
+            />
+            <PnlRevenueTable
+              title="Base44 Payments"
+              subtitle="Takeout, table and gift card payments taken before the Stripe switch."
+              data={data.base44Payments}
+              note="Platform fees are not included in this figure."
+            />
           </div>
+          <PnlCateringList catering={data.catering} />
           <PnlYearCard data={data} />
         </div>
       ) : null}
