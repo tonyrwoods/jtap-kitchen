@@ -11,9 +11,19 @@ export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
-    const { table_number, items, customer_name, notes, order_type, pickup_name, pickup_phone } = body;
+    const { table_number, party_size, items, customer_name, notes, order_type, pickup_name, pickup_phone } = body;
 
     const isTakeout = order_type === "takeout";
+
+    // ── Optional guest count (how many people are at the table) ──
+    let partySize = null;
+    if (party_size !== undefined && party_size !== null && String(party_size).trim() !== "") {
+      const n = Number(party_size);
+      if (!Number.isInteger(n) || n < 1 || n > 50) {
+        return Response.json({ error: 'Please enter a valid number of people (1-50)' }, { status: 400 });
+      }
+      partySize = n;
+    }
 
     // ── Validate table number (required for dine-in) ──
     let tableNum = null;
@@ -96,6 +106,7 @@ export default async function (req) {
     // ── Create the order ──
     const order = await base44.asServiceRole.entities.Order.create({
       table_number: tableNum,
+      party_size: partySize,
       items: orderItems,
       status: isTakeout ? 'Pending Payment' : 'New',
       priority: 'Normal',

@@ -65,6 +65,11 @@
       "type": "number",
       "description": "Required for dine-in orders; null for takeout."
     },
+    "party_size": {
+      "title": "Number of People",
+      "type": "number",
+      "description": "How many guests are at the table / in the party, entered by the customer when ordering online."
+    },
     "order_type": {
       "title": "Order Type",
       "type": "string",
