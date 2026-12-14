@@ -155,6 +155,26 @@
       "type": "string",
       "title": "Payment Link Expires At (ISO)"
     },
+    "guarantee_token": {
+      "type": "string",
+      "title": "Guarantee Link Token"
+    },
+    "guarantee_link_sent_at": {
+      "type": "string",
+      "title": "Guarantee Link Sent At (ISO)"
+    },
+    "guarantee_deadline": {
+      "type": "string",
+      "title": "Guarantee Deadline (YYYY-MM-DD)"
+    },
+    "guaranteed_count": {
+      "type": "number",
+      "title": "Confirmed Final Headcount"
+    },
+    "guarantee_confirmed_at": {
+      "type": "string",
+      "title": "Headcount Confirmed At (ISO)"
+    },
     "reminders_sent": {
       "type": "array",
       "title": "Balance Reminders Sent",

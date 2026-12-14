@@ -59,7 +59,11 @@ export default function useBanquetPayments() {
         reminders_sent: Array.isArray(pay?.reminders_sent) ? pay.reminders_sent : [],
         last_reminder_at: pay?.last_reminder_at || "",
         client_phone: ev.client_phone || "",
-        guarantee_deadline: ev.guests?.guarantee_deadline || "",
+        guarantee_deadline: pay?.guarantee_deadline || ev.guests?.guarantee_deadline || "",
+        guarantee_token: pay?.guarantee_token || "",
+        guarantee_link_sent_at: pay?.guarantee_link_sent_at || "",
+        guaranteed_count: Number(pay?.guaranteed_count) || 0,
+        guarantee_confirmed_at: pay?.guarantee_confirmed_at || "",
         days_out: daysUntil(ev.function_date),
       };
     });

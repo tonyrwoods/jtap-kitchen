@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { paymentStatusFor, round2 } from "@/hooks/useBanquetPayments";
 import { paymentStatusMeta, formatBanquetDate } from "@/lib/banquetStatus";
 import BanquetPaymentRequest from "./BanquetPaymentRequest";
+import BanquetGuaranteeRequest from "./BanquetGuaranteeRequest";
 import BanquetPaymentHistory from "./BanquetPaymentHistory";
 
 // Mirrors the payment block on the Reservations editor: total, amount paid,
@@ -153,6 +154,8 @@ export default function BanquetPaymentModal({ row, onClose, savePayment, recordP
         </form>
 
         <BanquetPaymentRequest row={row} balance={balance} />
+
+        <BanquetGuaranteeRequest row={row} />
 
         {recordPayment && (
           <BanquetPaymentHistory

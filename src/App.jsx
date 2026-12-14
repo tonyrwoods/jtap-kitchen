@@ -59,6 +59,7 @@ import PrintableTableNumberPlaques from './pages/PrintableTableNumberPlaques';
 import GuestFeedback from './pages/GuestFeedback';
 import PayAtTable from './pages/PayAtTable';
 import BanquetEvents from './pages/BanquetEvents';
+import BanquetGuarantee from './pages/BanquetGuarantee';
 const AdminMemberships = lazy(() => import('./pages/AdminMemberships'));
 const AdminPrivateRoom = lazy(() => import('./pages/AdminPrivateRoom'));
 const AdminPointsAnalytics = lazy(() => import('./pages/AdminPointsAnalytics'));
@@ -112,6 +113,7 @@ const AuthenticatedApp = () => {
     <Routes>
       <Route path="/pitch-deck" element={<PitchDeck />} />
       <Route path="/go" element={<AdLanding />} />
+      <Route path="/banquet-guarantee/:token" element={<BanquetGuarantee />} />
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/admin" element={<AdminDashboard />} />
