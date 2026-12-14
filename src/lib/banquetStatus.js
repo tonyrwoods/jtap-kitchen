@@ -15,6 +15,18 @@ export const banquetStatusMeta = (status) =>
     className: "bg-muted text-muted-foreground",
   };
 
+const PAYMENT_STATUS = {
+  Unpaid: "bg-muted text-muted-foreground",
+  Partial: "bg-amber-100 text-amber-800",
+  Paid: "bg-green-100 text-green-800",
+  Refunded: "bg-red-100 text-red-800",
+};
+
+export const paymentStatusMeta = (status) => ({
+  label: status || "Unpaid",
+  className: PAYMENT_STATUS[status] || "bg-muted text-muted-foreground",
+});
+
 export const formatBanquetDate = (iso) => {
   if (!iso) return "—";
   const d = new Date(`${iso}T12:00:00`);

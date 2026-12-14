@@ -54,6 +54,8 @@ import TableManagementTab from "../components/admin/TableManagementTab";
 import PrintableTableNumberPlaques from "./PrintableTableNumberPlaques";
 import BanquetEvents from "./BanquetEvents";
 import OrdersTab from "../components/admin/OrdersTab";
+import BanquetPaymentsTab from "../components/admin/BanquetPaymentsTab";
+import BanquetReservationsSection from "../components/admin/BanquetReservationsSection";
 import PaymentEventsTab from "../components/admin/PaymentEventsTab";
 import PaymentAttentionBanner from "../components/admin/PaymentAttentionBanner";
 import SelectDropdown from "../components/SelectDropdown";
@@ -61,7 +63,7 @@ import SelectDropdown from "../components/SelectDropdown";
 const TAB_GROUPS = [
   { label: "Operations", tabs: ["Overview", "Online Orders", "Operations Settings", "Opening Checklist", "End of Year Checklist", "Staff Roster", "Floor Plan", "Table QR Plaques", "Banquet Events"] },
   { label: "Menu & Pricing", tabs: ["Menu Items", "Liquor Items", "Pricing Strategy", "Chef Highlights"] },
-  { label: "Reservations", tabs: ["Reservations", "Calendar", "Waitlist", "Event Waitlist"] },
+  { label: "Reservations", tabs: ["Reservations", "Calendar", "Waitlist", "Event Waitlist", "Banquet Payments"] },
   { label: "Events", tabs: ["Ticketed Events", "Inquiries", "Talent", "Add-Ons"] },
   { label: "Guests", tabs: ["Guest Profiles", "NPS Feedback", "Gift Cards", "Feedback", "Scorecards", "Loyalty", "Referrals"] },
   { label: "Marketing", tabs: ["Promotions", "Gallery", "Instagram", "LinkedIn", "SEO", "Event SEO", "GBP Posts", "Ads", "Email Marketing"] },
@@ -555,6 +557,12 @@ export default function AdminDashboard() {
               </motion.div>
             )}
 
+            {tab === "Banquet Payments" && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <BanquetPaymentsTab />
+              </motion.div>
+            )}
+
             {tab === "Menu Items" && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
                 <div className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between ${hiddenFromSite.length > 0 ? "bg-amber-50 border-amber-200" : "bg-green-50 border-green-200"}`}>
@@ -773,6 +781,7 @@ export default function AdminDashboard() {
                     <p className="font-body text-muted-foreground">No reservations yet.</p>
                   </div>
                 )}
+                <BanquetReservationsSection onOpenTab={() => setTab("Banquet Payments")} />
                 {editingRes && (
                   <ReservationEditModal
                     reservation={editingRes}
