@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChefHat, AlertTriangle, Clock, CheckCircle, Wifi, WifiOff, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import StaffGate from "@/components/StaffGate";
+import KdsCancelOrderDialog from "@/components/kds/KdsCancelOrderDialog";
+import KdsRefundsDue from "@/components/kds/KdsRefundsDue";
 
 // Play a short audible beep when a new order arrives (kitchens are noisy)
 function playOrderChime() {
@@ -59,7 +61,7 @@ function ElapsedBadge({ createdDate }) {
   );
 }
 
-function KDSCard({ order, onAdvance, onRecall }) {
+function KDSCard({ order, onAdvance, onRecall, onCancel }) {
   const cfg = STATUS_CONFIG[order.status] || STATUS_CONFIG.New;
   const isRush = order.priority === "Rush";
   const mins = useElapsed(order.created_date);
@@ -140,20 +142,30 @@ function KDSCard({ order, onAdvance, onRecall }) {
         >
           {cfg.btnLabel}
         </button>
-        {order.status !== "New" && (
+        <div className="flex items-center justify-between gap-2">
+          {order.status !== "New" ? (
+            <button
+              onClick={() => onRecall(order)}
+              className="py-1.5 px-2 rounded-xl font-body text-xs text-white/40 hover:text-white/70 transition-colors"
+            >
+              ← Recall
+            </button>
+          ) : (
+            <span />
+          )}
           <button
-            onClick={() => onRecall(order)}
-            className="w-full py-1.5 rounded-xl font-body text-xs text-white/40 hover:text-white/70 transition-colors"
+            onClick={() => onCancel(order)}
+            className="py-1.5 px-3 rounded-xl font-body text-xs font-semibold text-red-300 hover:bg-red-500/20 transition-colors"
           >
-            ← Recall
+            Cancel order
           </button>
-        )}
+        </div>
       </div>
     </motion.div>
   );
 }
 
-function LaneColumn({ status, orders, onAdvance, onRecall }) {
+function LaneColumn({ status, orders, onAdvance, onRecall, onCancel }) {
   const cfg = STATUS_CONFIG[status];
   return (
     <div className="flex flex-col min-w-0 flex-1">
@@ -178,6 +190,7 @@ function LaneColumn({ status, orders, onAdvance, onRecall }) {
                 order={order}
                 onAdvance={onAdvance}
                 onRecall={onRecall}
+                onCancel={onCancel}
               />
             ))
           )}
@@ -204,6 +217,9 @@ function KDSInner() {
   const alertTimer = useRef(null);
 
   const knownIds = useRef(new Set());
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [markingRefundId, setMarkingRefundId] = useState(null);
 
   const load = async () => {
     try {
@@ -301,6 +317,50 @@ function KDSInner() {
     }
   };
 
+  // Cancelling a ticket removes it from the board. A paid order also records the
+  // refund as due, so the money is never lost track of when food is voided.
+  const handleCancelOrder = async (reason) => {
+    if (!cancelTarget) return;
+    const subtotal = (cancelTarget.items || []).reduce(
+      (sum, i) => sum + (Number(i.unit_price) || 0) * (Number(i.quantity) || 0),
+      0
+    );
+    const wasPaid = cancelTarget.payment_status === "paid";
+    setCancelling(true);
+    try {
+      await base44.entities.Order.update(cancelTarget.id, {
+        status: "Cancelled",
+        cancelled_at: new Date().toISOString(),
+        cancel_reason: reason || null,
+        ...(wasPaid
+          ? { refund_status: "Refund Due", refund_amount: Math.round(subtotal * 100) / 100 }
+          : {}),
+      });
+      toast.success(
+        wasPaid
+          ? `Order cancelled — $${subtotal.toFixed(2)} refund recorded as due.`
+          : "Order cancelled."
+      );
+      setCancelTarget(null);
+    } catch (err) {
+      console.warn("KDS: cancel failed", err?.message);
+      toast.error("Couldn't cancel that order — try again");
+    }
+    setCancelling(false);
+  };
+
+  const handleMarkRefunded = async (order) => {
+    setMarkingRefundId(order.id);
+    try {
+      await base44.entities.Order.update(order.id, { refund_status: "Refunded" });
+      toast.success("Refund marked as completed.");
+    } catch (err) {
+      console.warn("KDS: refund update failed", err?.message);
+      toast.error("Couldn't update that refund — try again");
+    }
+    setMarkingRefundId(null);
+  };
+
   // Only show real kitchen work in KDS lanes (exclude Served and Cancelled)
   const activeOrders = orders.filter(o => o.status !== "Served" && o.status !== "Cancelled");
   const grouped = KDS_STATUSES.reduce((acc, s) => {
@@ -326,6 +386,11 @@ function KDSInner() {
         </div>
 
         <div className="flex items-center gap-4">
+          <KdsRefundsDue
+            orders={orders}
+            markingId={markingRefundId}
+            onMarkRefunded={handleMarkRefunded}
+          />
           <div className={`flex items-center gap-1.5 font-body text-xs ${connected ? "text-green-400" : "text-red-400"}`}>
             {connected ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
             {connected ? "Live" : "Disconnected"}
@@ -357,11 +422,19 @@ function KDSInner() {
                 orders={grouped[status] || []}
                 onAdvance={handleAdvance}
                 onRecall={handleRecall}
+                onCancel={setCancelTarget}
               />
             ))}
           </div>
         )}
       </div>
+
+      <KdsCancelOrderDialog
+        order={cancelTarget}
+        saving={cancelling}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={handleCancelOrder}
+      />
     </div>
   );
 }

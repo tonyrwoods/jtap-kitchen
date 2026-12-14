@@ -95,6 +95,34 @@
     "pickup_phone": {
       "title": "Pickup Phone (takeout)",
       "type": "string"
+    },
+    "cancelled_at": {
+      "title": "Cancelled At (ISO)",
+      "type": "string"
+    },
+    "cancel_reason": {
+      "title": "Cancellation Reason",
+      "type": "string"
+    },
+    "refund_status": {
+      "title": "Refund Status",
+      "type": "string",
+      "enum": [
+        "None",
+        "Refund Due",
+        "Refunded"
+      ],
+      "enumColors": [
+        "gray",
+        "red",
+        "green"
+      ],
+      "default": "None"
+    },
+    "refund_amount": {
+      "title": "Refund Amount (USD)",
+      "type": "number",
+      "description": "Order subtotal recorded when a paid order was cancelled, for the refund to be issued in the payments dashboard."
     }
   },
   "required": [
