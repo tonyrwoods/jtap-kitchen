@@ -85,6 +85,9 @@ function KDSCard({ order, onAdvance, onRecall }) {
           ) : (
             <span className="text-white font-heading font-bold text-xl">T{order.table_number}</span>
           )}
+          {order.party_size > 0 && (
+            <span className="text-white/50 font-body text-xs">{order.party_size} people</span>
+          )}
           {order.server_name && (
             <span className="text-white/50 font-body text-xs">{order.server_name}</span>
           )}

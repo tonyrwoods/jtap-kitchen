@@ -22,6 +22,7 @@ export default function MenuCartModal({
   const [customerName, setCustomerName] = useState("");
   const [orderNotes, setOrderNotes] = useState("");
   const [tableNum, setTableNum] = useState(tableNumber || "");
+  const [partySize, setPartySize] = useState("");
   const [pickupName, setPickupName] = useState("");
   const [pickupPhone, setPickupPhone] = useState("");
   const [placing, setPlacing] = useState(false);
@@ -79,6 +80,7 @@ export default function MenuCartModal({
       const orderRes = await base44.functions.invoke("submitMenuOrder", {
         table_number: mode === "dine_in" ? Number(tableNum) : null,
         table_token: mode === "dine_in" ? tableToken : undefined,
+        party_size: partySize ? Number(partySize) : undefined,
         items: orderItems,
         customer_name: customerName,
         notes: orderNotes,
@@ -155,7 +157,7 @@ export default function MenuCartModal({
           <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4"><CheckCircle className="w-9 h-9 text-green-600" /></div>
             <h3 className="font-heading text-xl font-bold mb-2">Order Sent!</h3>
-            <p className="font-body text-sm text-muted-foreground mb-1">Your order for Table {tableNum} has been sent to the kitchen.</p>
+            <p className="font-body text-sm text-muted-foreground mb-1">Your order for Table {tableNum}{partySize ? ` (${partySize} people)` : ""} has been sent to the kitchen.</p>
             <p className="font-body text-xs text-muted-foreground mb-6">Your server will bring it out shortly.</p>
             <button onClick={onClose} className="px-6 py-2.5 bg-primary text-primary-foreground rounded-full font-body text-sm font-medium hover:opacity-90">Done</button>
           </div>
@@ -192,15 +194,18 @@ export default function MenuCartModal({
 
             <div className="border-t border-border px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3 shrink-0 bg-card rounded-b-3xl">
               {mode === "dine_in" ? (
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="font-body text-xs text-muted-foreground mb-1 block">Table #</label>
-                    <input type="number" inputMode="numeric" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" value={tableNum} onChange={(e) => setTableNum(e.target.value)} placeholder="e.g. 5" />
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="font-body text-xs text-muted-foreground mb-1 block">Table #</label>
+                      <input type="number" inputMode="numeric" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" value={tableNum} onChange={(e) => setTableNum(e.target.value)} placeholder="e.g. 5" />
+                    </div>
+                    <div>
+                      <label className="font-body text-xs text-muted-foreground mb-1 block">Number of People</label>
+                      <input type="number" inputMode="numeric" min="1" max="50" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" value={partySize} onChange={(e) => setPartySize(e.target.value)} placeholder="e.g. 4" />
+                    </div>
                   </div>
-                  <div>
-                    <label className="font-body text-xs text-muted-foreground mb-1 block">Name (optional)</label>
-                    <input type="text" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Your name" />
-                  </div>
+                  <input type="text" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Your name (optional)" />
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -214,9 +219,15 @@ export default function MenuCartModal({
                       <input type="tel" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" value={pickupPhone} onChange={(e) => setPickupPhone(e.target.value)} placeholder="(555) 123-4567" />
                     </div>
                   </div>
-                  <div>
-                    <label className="font-body text-xs text-muted-foreground mb-1 block">Name (optional)</label>
-                    <input type="text" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Your name" />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="font-body text-xs text-muted-foreground mb-1 block">Number of People</label>
+                      <input type="number" inputMode="numeric" min="1" max="50" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" value={partySize} onChange={(e) => setPartySize(e.target.value)} placeholder="e.g. 4" />
+                    </div>
+                    <div>
+                      <label className="font-body text-xs text-muted-foreground mb-1 block">Name (optional)</label>
+                      <input type="text" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Your name" />
+                    </div>
                   </div>
                 </div>
               )}
