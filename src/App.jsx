@@ -58,6 +58,7 @@ import AdFlyer from './pages/AdFlyer';
 import PrintableTableNumberPlaques from './pages/PrintableTableNumberPlaques';
 import GuestFeedback from './pages/GuestFeedback';
 import PayAtTable from './pages/PayAtTable';
+import BanquetEvents from './pages/BanquetEvents';
 const AdminMemberships = lazy(() => import('./pages/AdminMemberships'));
 const AdminPrivateRoom = lazy(() => import('./pages/AdminPrivateRoom'));
 const AdminPointsAnalytics = lazy(() => import('./pages/AdminPointsAnalytics'));
@@ -177,6 +178,7 @@ const AuthenticatedApp = () => {
         <Route path="/admin/flyer" element={<AdFlyer />} />
         <Route path="/guest-feedback" element={<GuestFeedback />} />
         <Route path="/pay-at-table" element={<PayAtTable />} />
+        <Route path="/banquet-events" element={<BanquetEvents />} />
         <Route path="/admin/table-plaques" element={<PrintableTableNumberPlaques />} />
         <Route path="*" element={<PageNotFound />} />
       </Route>

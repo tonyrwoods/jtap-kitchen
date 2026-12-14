@@ -322,6 +322,9 @@ function KDSInner() {
             {connected ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
             {connected ? "Live" : "Disconnected"}
           </div>
+          <a href="/banquet-events" className="font-body text-xs text-white/40 hover:text-white/80 transition-colors">
+            Banquet Events →
+          </a>
           <a href="/kitchen" className="font-body text-xs text-white/40 hover:text-white/80 transition-colors">
             Full Dashboard →
           </a>
