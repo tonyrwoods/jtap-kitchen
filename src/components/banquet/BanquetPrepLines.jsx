@@ -25,6 +25,9 @@ export default function BanquetPrepLines({ event, onSaved }) {
 
   const preparedTotal = lines.reduce((sum, l) => sum + (Number(qty[l.index]) || 0), 0);
   const plannedTotal = lines.reduce((sum, l) => sum + (Number(l.planned_qty) || 0), 0);
+  const linesTotal = lines.reduce((sum, l) => sum + (Number(l.line_total) || 0), 0);
+  const money = (v) =>
+    v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? "—" : `$${Number(v).toFixed(2)}`;
 
   const save = async () => {
     setSaving(true);
@@ -65,6 +68,8 @@ export default function BanquetPrepLines({ event, onSaved }) {
             <tr className="font-body text-[11px] uppercase tracking-wide text-muted-foreground">
               <th className="px-4 py-2 font-semibold">Course / Item</th>
               <th className="px-4 py-2 font-semibold w-20">Planned</th>
+              <th className="px-4 py-2 font-semibold w-24">Unit</th>
+              <th className="px-4 py-2 font-semibold w-28 text-right">Line total</th>
               <th className="px-4 py-2 font-semibold w-28">Prepared</th>
               <th className="px-4 py-2 font-semibold min-w-[220px]">Notes</th>
             </tr>
@@ -83,6 +88,10 @@ export default function BanquetPrepLines({ event, onSaved }) {
                   )}
                 </td>
                 <td className="px-4 py-3 font-body text-sm">{l.planned_qty ?? "—"}</td>
+                <td className="px-4 py-3 font-body text-sm whitespace-nowrap">{money(l.unit_price)}</td>
+                <td className="px-4 py-3 font-body text-sm font-semibold text-right whitespace-nowrap">
+                  {money(l.line_total)}
+                </td>
                 <td className="px-4 py-3">
                   <input
                     type="number"
@@ -111,7 +120,11 @@ export default function BanquetPrepLines({ event, onSaved }) {
         </table>
       </div>
 
-      <div className="flex justify-end px-5 py-4 border-t border-border">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-t border-border">
+        <p className="font-body text-sm">
+          <span className="text-muted-foreground">Order F&amp;B total</span>{" "}
+          <span className="font-heading text-base font-bold">${linesTotal.toFixed(2)}</span>
+        </p>
         <button
           onClick={save}
           disabled={saving || lines.length === 0}

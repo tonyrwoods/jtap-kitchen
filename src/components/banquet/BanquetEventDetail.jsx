@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Clock, Users, DoorOpen, CalendarDays, PlayCircle, CheckCircle2, Loader2, UtensilsCrossed, User } from "lucide-react";
 import { banquetStatusMeta, formatBanquetDate } from "@/lib/banquetStatus";
 import BanquetPrepLines from "./BanquetPrepLines";
+import BanquetMoneySummary from "./BanquetMoneySummary";
 
 const dietaryLabel = (d) =>
   typeof d === "string" ? d : d.label || d.diet || d.name || d.type || d.dietary || "Dietary";
@@ -98,6 +99,8 @@ export default function BanquetEventDetail({ event, onSaved }) {
           />
         </div>
       </section>
+
+      <BanquetMoneySummary event={event} />
 
       <BanquetPrepLines event={event} onSaved={onSaved} />
 
