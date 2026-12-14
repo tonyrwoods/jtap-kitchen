@@ -7,7 +7,7 @@ import BanquetPaymentModal from "@/components/banquet/BanquetPaymentModal";
 // Banquet events shown at the top of the Reservations list, so payment for them is
 // handled in the same place as reservation deposits.
 export default function BanquetReservationsSection({ onOpenTab }) {
-  const { rows, loading, error, savePayment } = useBanquetPayments();
+  const { rows, loading, error, savePayment, recordPayment } = useBanquetPayments();
   const [managing, setManaging] = useState(null);
 
   return (
@@ -46,6 +46,8 @@ export default function BanquetReservationsSection({ onOpenTab }) {
           row={managing}
           onClose={() => setManaging(null)}
           savePayment={savePayment}
+          recordPayment={recordPayment}
+          onRecorded={() => setManaging(null)}
         />
       )}
     </div>

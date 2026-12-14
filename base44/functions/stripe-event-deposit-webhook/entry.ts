@@ -10,6 +10,7 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.48";
 import { secrets } from "base44:runtime";
 import { sendEventDepositEmail } from "../../shared/sendEventDepositEmail.js";
 import { notifyLargePartyApproval } from "../../shared/largePartyApproval.js";
+import { postLedgerPayment, paymentEntry } from "../../shared/banquetPayments.js";
 
 function resolveAppUrl(req) {
   return req.headers.get("x-base44-app-url") || Deno.env.get("APP_URL") || "";
@@ -181,11 +182,33 @@ export default async function(req) {
       const paid = round2((Number(record.amount_paid) || 0) + charged);
       const knownTotal = round2(Number(record.total_amount) || total);
       const status = knownTotal > 0 && paid >= knownTotal - 0.005 ? "Paid" : paid > 0 ? "Partial" : "Unpaid";
+
+      // Every payment keeps its own line in the event's history, and is posted
+      // onto the BEO in the Ledger so the two balances agree.
+      const ledgerSynced = await postLedgerPayment({
+        apiKey: secrets.get("JTAP_KITCHEN_API_KEY"),
+        beoId,
+        beoNumber: record.beo_number || meta.banquet_beo_number || "",
+        payment: { amount: charged, method: "Card (Stripe)", reference: paymentId || "" },
+      });
+      const history = Array.isArray(record.payments) ? record.payments : [];
+
       await db.entities.BanquetPayment.update(record.id, {
         amount_paid: paid,
         deposit_status: status,
         last_payment_at: new Date().toISOString(),
         stripe_payment_id: paymentId,
+        payment_link_status: "Paid",
+        payments: [
+          ...history,
+          paymentEntry({
+            amount: charged,
+            method: "Card (Stripe)",
+            reference: paymentId || "",
+            source: "Stripe",
+            ledgerSynced,
+          }),
+        ],
         ...(knownTotal <= 0 && total > 0 ? { total_amount: total } : {}),
       });
       console.log("stripe-event-deposit-webhook: banquet payment recorded", { beoId, charged, paid, status });

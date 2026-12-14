@@ -1,10 +1,18 @@
 import { CalendarDays, Users, ChevronRight } from "lucide-react";
 import { paymentStatusMeta, formatBanquetDate } from "@/lib/banquetStatus";
 
+const LINK_STATUS = {
+  Sent: { label: "Link sent · waiting", className: "bg-amber-100 text-amber-800" },
+  Created: { label: "Link ready (not sent)", className: "bg-blue-100 text-blue-800" },
+  Paid: { label: "Link paid", className: "bg-green-100 text-green-800" },
+  Expired: { label: "Link expired", className: "bg-muted text-muted-foreground" },
+};
+
 // One banquet event shown as a payment row — used in both the Reservations list
 // and the Banquet Payments tab so the two views never drift apart.
 export default function BanquetPaymentRow({ row, onManage }) {
   const meta = paymentStatusMeta(row.status_label);
+  const link = LINK_STATUS[row.payment_link_status];
 
   return (
     <div className="bg-card border border-border rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -17,6 +25,11 @@ export default function BanquetPaymentRow({ row, onManage }) {
           <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${meta.className}`}>
             {meta.label}
           </span>
+          {link && (
+            <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${link.className}`}>
+              {link.label}
+            </span>
+          )}
         </div>
         <p className="font-body text-sm text-muted-foreground mt-0.5">
           {row.event_name} · {row.beo_number}
@@ -37,6 +50,7 @@ export default function BanquetPaymentRow({ row, onManage }) {
           <span className={row.balance > 0 ? "font-semibold text-amber-800" : "font-semibold text-green-700"}>
             ${row.balance.toFixed(2)}
           </span>
+          {row.payments?.length ? ` · ${row.payments.length} payment${row.payments.length === 1 ? "" : "s"} on file` : ""}
           {row.refundable_deposit_waived ? " · Refundable deposit waived" : ""}
           {row.payment_notes ? ` · ${row.payment_notes}` : ""}
         </p>

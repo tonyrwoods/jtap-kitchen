@@ -69,6 +69,94 @@
     "notes": {
       "type": "string",
       "title": "Deposit / Payment Notes"
+    },
+    "payments": {
+      "type": "array",
+      "title": "Payment History",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "title": "Payment Date (YYYY-MM-DD)"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount (USD)"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference / Confirmation"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "recorded_by": {
+            "type": "string",
+            "title": "Recorded By"
+          },
+          "ledger_synced": {
+            "type": "boolean",
+            "title": "Posted to Ledger",
+            "default": false
+          }
+        }
+      }
+    },
+    "payment_link_status": {
+      "type": "string",
+      "title": "Payment Link Status",
+      "enum": [
+        "None",
+        "Created",
+        "Sent",
+        "Paid",
+        "Expired"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "None"
+    },
+    "payment_link_url": {
+      "type": "string",
+      "title": "Payment Link URL"
+    },
+    "payment_link_amount": {
+      "type": "number",
+      "title": "Payment Link Amount (USD)"
+    },
+    "payment_link_sent_at": {
+      "type": "string",
+      "title": "Payment Link Sent At (ISO)"
+    },
+    "payment_link_expires_at": {
+      "type": "string",
+      "title": "Payment Link Expires At (ISO)"
+    },
+    "reminders_sent": {
+      "type": "array",
+      "title": "Balance Reminders Sent",
+      "items": {
+        "type": "string"
+      }
+    },
+    "last_reminder_at": {
+      "type": "string",
+      "title": "Last Balance Reminder At (ISO)"
     }
   },
   "required": [

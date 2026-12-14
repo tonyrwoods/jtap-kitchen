@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { toast } from "sonner";
-import { CreditCard, Copy, Check, Mail, ExternalLink, Loader2 } from "lucide-react";
+import { CreditCard, Copy, Check, Mail, MessageSquare, ExternalLink, Loader2 } from "lucide-react";
 
 // Sends the client a Stripe payment link for part or all of the Ledger balance.
 // The link itself is created server-side against the BEO's real balance.
@@ -12,11 +12,14 @@ export default function BanquetPaymentRequest({ row, balance }) {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
   const [sent, setSent] = useState(false);
+  const [smsSent, setSmsSent] = useState(false);
+  const [phone, setPhone] = useState(row.client_phone || "");
   const [copied, setCopied] = useState(false);
 
   const charge = Math.round((Number(amount) || 0) * 100) / 100;
   const amountValid = charge >= 0.5 && charge <= balance + 0.005;
   const emailValid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+  const phoneValid = phone.replace(/\D/g, "").length >= 10;
 
   const inputCls =
     "w-full border border-input rounded-lg px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring";
@@ -66,6 +69,7 @@ export default function BanquetPaymentRequest({ row, balance }) {
     try {
       const res = await base44.functions.invoke("banquetPaymentLink", {
         op: "email",
+        beo_id: row.beo_id,
         to: email.trim(),
         url: link,
         amount: charge,
@@ -87,12 +91,50 @@ export default function BanquetPaymentRequest({ row, balance }) {
     setBusy(false);
   };
 
+  const smsLink = async () => {
+    if (!phoneValid) {
+      toast.error("Enter the client's mobile number first.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await base44.functions.invoke("banquetPaymentLink", {
+        op: "sms",
+        beo_id: row.beo_id,
+        beo_number: row.beo_number,
+        event_name: row.event_name,
+        client_name: row.client_name,
+        function_date: row.function_date,
+        phone: phone.trim(),
+        url: link,
+        amount: charge,
+      });
+      if (res.data?.success) {
+        setSmsSent(true);
+        toast.success("Payment link texted to " + phone.trim());
+      } else {
+        toast.error(res.data?.error || "The text could not be sent.");
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.error || err.message || "The text could not be sent.");
+    }
+    setBusy(false);
+  };
+
   return (
     <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
       <div className="flex items-center gap-2">
         <CreditCard className="w-4 h-4 text-primary" />
         <p className="font-body text-sm font-semibold">Request a deposit</p>
       </div>
+
+      {row.payment_link_status === "Sent" && row.payment_link_amount > 0 && (
+        <p className="font-body text-xs text-amber-800">
+          A ${row.payment_link_amount.toFixed(2)} link was sent
+          {row.payment_link_sent_at ? ` on ${new Date(row.payment_link_sent_at).toLocaleDateString()}` : ""} and is
+          still waiting to be paid.
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -119,6 +161,16 @@ export default function BanquetPaymentRequest({ row, balance }) {
             placeholder="client@email.com"
           />
         </div>
+      </div>
+      <div>
+        <label className="font-body text-xs text-muted-foreground mb-1 block">Client mobile (for texting the link)</label>
+        <input
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          className={inputCls}
+          placeholder="901-555-0100"
+        />
       </div>
       <div className="rounded-lg border border-border bg-card p-2.5 space-y-1">
         <div className="flex justify-between gap-3 font-body text-xs">
@@ -186,6 +238,15 @@ export default function BanquetPaymentRequest({ row, balance }) {
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
             {sent ? "Payment link emailed ✓" : "Email link to client"}
+          </button>
+          <button
+            type="button"
+            onClick={smsLink}
+            disabled={busy || smsSent || !phoneValid}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-primary text-primary rounded-full font-body text-sm font-semibold hover:bg-primary/5 disabled:opacity-50"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4" />}
+            {smsSent ? "Payment link texted ✓" : "Text link to client"}
           </button>
           <p className="font-body text-xs text-muted-foreground">
             Once the client pays, the payment is recorded here and the balance drops automatically.

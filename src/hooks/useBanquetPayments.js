@@ -14,6 +14,14 @@ export const paymentStatusFor = (total, paid) => {
   return "Partial";
 };
 
+const daysUntil = (iso) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return null;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  const a = Date.parse(`${today}T12:00:00Z`);
+  const b = Date.parse(`${iso}T12:00:00Z`);
+  return Math.round((b - a) / 86400000);
+};
+
 export default function useBanquetPayments() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,6 +50,17 @@ export default function useBanquetPayments() {
         status_label: pay?.deposit_status === "Refunded" ? "Refunded" : paymentStatusFor(total, paid),
         refundable_deposit_waived: Boolean(pay?.refundable_deposit_waived),
         payment_notes: pay?.notes || "",
+        payments: Array.isArray(pay?.payments) ? pay.payments : [],
+        payment_link_status: pay?.payment_link_status || "None",
+        payment_link_url: pay?.payment_link_url || "",
+        payment_link_amount: round2(pay?.payment_link_amount),
+        payment_link_sent_at: pay?.payment_link_sent_at || "",
+        payment_link_expires_at: pay?.payment_link_expires_at || "",
+        reminders_sent: Array.isArray(pay?.reminders_sent) ? pay.reminders_sent : [],
+        last_reminder_at: pay?.last_reminder_at || "",
+        client_phone: ev.client_phone || "",
+        guarantee_deadline: ev.guests?.guarantee_deadline || "",
+        days_out: daysUntil(ev.function_date),
       };
     });
   }, []);
@@ -78,5 +97,26 @@ export default function useBanquetPayments() {
     await refresh();
   };
 
-  return { rows, loading, error, refresh, savePayment };
+  // Records money actually received: appends to the payment history, moves the
+  // paid amount forward and posts the payment to the Ledger.
+  const recordPayment = async (row, entry) => {
+    const res = await base44.functions.invoke("banquetRecordPayment", {
+      beo_id: row.beo_id,
+      beo_number: row.beo_number,
+      event_name: row.event_name,
+      client_name: row.client_name,
+      function_date: row.function_date,
+      guest_count: row.guest_count,
+      total_amount: row.total_amount,
+      amount: entry.amount,
+      method: entry.method,
+      reference: entry.reference,
+      note: entry.note,
+    });
+    if (res.data?.error) throw new Error(res.data.error);
+    await refresh();
+    return res.data;
+  };
+
+  return { rows, loading, error, refresh, savePayment, recordPayment };
 }

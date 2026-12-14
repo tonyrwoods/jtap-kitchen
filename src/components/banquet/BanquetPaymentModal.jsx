@@ -4,10 +4,11 @@ import { toast } from "sonner";
 import { paymentStatusFor, round2 } from "@/hooks/useBanquetPayments";
 import { paymentStatusMeta, formatBanquetDate } from "@/lib/banquetStatus";
 import BanquetPaymentRequest from "./BanquetPaymentRequest";
+import BanquetPaymentHistory from "./BanquetPaymentHistory";
 
 // Mirrors the payment block on the Reservations editor: total, amount paid,
 // balance, refundable deposit waived and payment notes, saved by staff.
-export default function BanquetPaymentModal({ row, onClose, savePayment }) {
+export default function BanquetPaymentModal({ row, onClose, savePayment, recordPayment, onRecorded }) {
   const [total, setTotal] = useState(row.total_amount ? String(row.total_amount) : "");
   const [paid, setPaid] = useState(row.amount_paid ? String(row.amount_paid) : "");
   const [waived, setWaived] = useState(Boolean(row.refundable_deposit_waived));
@@ -152,6 +153,14 @@ export default function BanquetPaymentModal({ row, onClose, savePayment }) {
         </form>
 
         <BanquetPaymentRequest row={row} balance={balance} />
+
+        {recordPayment && (
+          <BanquetPaymentHistory
+            row={row}
+            recordPayment={recordPayment}
+            onRecorded={onRecorded}
+          />
+        )}
       </div>
     </div>
   );

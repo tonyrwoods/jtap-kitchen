@@ -3,6 +3,7 @@ import { Loader2, AlertCircle, Wallet } from "lucide-react";
 import useBanquetPayments from "@/hooks/useBanquetPayments";
 import BanquetPaymentRow from "@/components/banquet/BanquetPaymentRow";
 import BanquetPaymentModal from "@/components/banquet/BanquetPaymentModal";
+import BanquetBalancesDue from "@/components/banquet/BanquetBalancesDue";
 
 function SummaryCard({ label, value, tone }) {
   return (
@@ -14,7 +15,7 @@ function SummaryCard({ label, value, tone }) {
 }
 
 export default function BanquetPaymentsTab() {
-  const { rows, loading, error, savePayment } = useBanquetPayments();
+  const { rows, loading, error, savePayment, recordPayment } = useBanquetPayments();
   const [managing, setManaging] = useState(null);
 
   if (loading) {
@@ -46,6 +47,8 @@ export default function BanquetPaymentsTab() {
         <SummaryCard label="Outstanding" value={outstanding} tone="text-amber-800" />
       </div>
 
+      <BanquetBalancesDue rows={rows} onManage={(row) => setManaging(row)} />
+
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-border bg-card p-10 text-center">
           <Wallet className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
@@ -66,6 +69,8 @@ export default function BanquetPaymentsTab() {
           row={managing}
           onClose={() => setManaging(null)}
           savePayment={savePayment}
+          recordPayment={recordPayment}
+          onRecorded={() => setManaging(null)}
         />
       )}
     </div>
