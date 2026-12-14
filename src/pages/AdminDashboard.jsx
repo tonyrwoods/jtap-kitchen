@@ -716,6 +716,7 @@ export default function AdminDashboard() {
 
             {tab === "Reservations" && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+                <BanquetReservationsSection onOpenTab={() => setTab("Banquet Payments")} />
                 {reservations.map(r => {
                   const profile = getGuestProfile(r.email);
                   return (
@@ -781,7 +782,6 @@ export default function AdminDashboard() {
                     <p className="font-body text-muted-foreground">No reservations yet.</p>
                   </div>
                 )}
-                <BanquetReservationsSection onOpenTab={() => setTab("Banquet Payments")} />
                 {editingRes && (
                   <ReservationEditModal
                     reservation={editingRes}
