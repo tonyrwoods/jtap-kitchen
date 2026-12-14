@@ -99,6 +99,11 @@ function KDSCard({ order, onAdvance, onRecall }) {
         </div>
         <div className="flex items-center gap-2">
           <ElapsedBadge createdDate={order.created_date} />
+          {order.payment_status === "paid" && (
+            <span className="flex items-center gap-1 bg-emerald-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+              <CheckCircle className="w-3 h-3" /> PAID IN FULL
+            </span>
+          )}
           <span className={`text-xs font-bold px-2 py-0.5 rounded-full text-white ${cfg.badge}`}>
             {order.status.toUpperCase()}
           </span>

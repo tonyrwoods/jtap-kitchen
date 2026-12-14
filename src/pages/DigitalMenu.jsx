@@ -347,17 +347,29 @@ export default function DigitalMenu() {
         <QRCodeCanvas value="https://www.jtapkitchen.com/tap-room-society" size={200} level="M" />
       </div>
 
-      {/* Floating order bar */}
-      {cartCount > 0 && !cartOpen && (
-        <button
-          onClick={() => setCartOpen(true)}
-          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 bg-primary text-primary-foreground px-5 py-3 rounded-full shadow-xl hover:opacity-90 transition-opacity"
-        >
-          <ShoppingBag className="w-5 h-5" />
-          <span className="font-body text-sm font-semibold">{cartCount} {cartCount === 1 ? "item" : "items"}</span>
-          <span className="font-heading text-sm font-bold">${cartTotal.toFixed(2)}</span>
-          <span className="font-body text-sm font-medium">View Order →</span>
-        </button>
+      {/* Floating actions: the current order and payment, both always in reach */}
+      {((cartCount > 0 && !cartOpen) || tableToken) && (
+        <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2">
+          {cartCount > 0 && !cartOpen && (
+            <button
+              onClick={() => setCartOpen(true)}
+              className="flex items-center gap-3 bg-primary text-primary-foreground px-5 py-3 rounded-full shadow-xl hover:opacity-90 transition-opacity"
+            >
+              <ShoppingBag className="w-5 h-5" />
+              <span className="font-body text-sm font-semibold">{cartCount} {cartCount === 1 ? "item" : "items"}</span>
+              <span className="font-heading text-sm font-bold">${cartTotal.toFixed(2)}</span>
+              <span className="font-body text-sm font-medium">View Order →</span>
+            </button>
+          )}
+          {tableToken && (
+            <Link
+              to={`/pay-at-table?table=${encodeURIComponent(tableNum || "")}&token=${encodeURIComponent(tableToken)}`}
+              className="flex items-center gap-2 bg-card border border-primary text-primary px-5 py-2.5 rounded-full shadow-lg font-body text-sm font-semibold hover:bg-primary/5 transition-colors whitespace-nowrap"
+            >
+              <Receipt className="w-4 h-4" /> Make Payment
+            </Link>
+          )}
+        </div>
       )}
 
       {/* Cart modal */}
