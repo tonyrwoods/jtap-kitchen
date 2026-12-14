@@ -1,0 +1,41 @@
+{
+  "name": "Banquet Deposit Links at Signing",
+  "description": "Each morning, sends the deposit payment link to any banquet client whose BEO is signed and has nothing paid yet, so the date is held without staff chasing it.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 14 * * *",
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "banquet_deposit_links_at_signing",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "banquetDepositLinks",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

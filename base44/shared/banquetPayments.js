@@ -173,6 +173,32 @@ export async function upsertBanquetPayment(db, beo, patch) {
   return await db.entities.BanquetPayment.create({ ...identity, ...patch });
 }
 
+// The client-facing email that carries a banquet payment link. Shared so the
+// staff-sent link and the automatic one at signing read identically.
+export function banquetLinkEmail({ firstName, amount, totalDue, remaining, url, eventName, functionDate, beoNumber }) {
+  return `
+<div style="font-family:Inter,Arial,sans-serif;color:#1c1a17;line-height:1.6;max-width:600px">
+  <div style="background:#c48931;color:#000;padding:20px 28px;border-radius:24px 24px 0 0">
+    <p style="margin:0;font-size:18px;font-weight:700">JTAP Kitchen</p>
+  </div>
+  <div style="border:1px solid #e5e7eb;border-top:0;border-radius:0 0 24px 24px;padding:28px">
+    <p>Hi ${esc(firstName)},</p>
+    <p>Here is the secure payment link for your banquet${eventName ? `, <strong>${esc(eventName)}</strong>` : ''}${functionDate ? ` on <strong>${esc(functionDate)}</strong>` : ''}${beoNumber ? ` (${esc(beoNumber)})` : ''}.</p>
+    <p style="font-size:22px;font-weight:700;margin:20px 0 4px">${money(amount)}</p>
+    <p style="margin:0 0 16px;color:#78736d;font-size:14px">Down payment toward your banquet balance</p>
+    ${totalDue > 0 ? `<p style="margin:0 0 20px;font-size:14px;line-height:1.9">
+      Total due on the event: <strong>${money(totalDue)}</strong><br>
+      Paying today: <strong>${money(amount)}</strong><br>
+      Remaining after this payment: <strong>${money(remaining)}</strong>
+    </p>` : ''}
+    <p style="margin:24px 0">
+      <a href="${url}" style="display:inline-block;background:#c48931;color:#000;padding:14px 28px;border-radius:24px;text-decoration:none;font-weight:700">Pay ${money(amount)} securely</a>
+    </p>
+    <p style="font-size:14px;color:#78736d">This link is unique to your event. Questions? Call us at 901-213-8085.</p>
+  </div>
+</div>`;
+}
+
 // Receipt for money received on a banquet. Best effort: a mail failure never
 // undoes the payment that was already recorded.
 export async function sendBanquetReceipt(base44, receipt) {
