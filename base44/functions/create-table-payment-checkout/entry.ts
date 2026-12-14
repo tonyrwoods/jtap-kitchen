@@ -1,19 +1,19 @@
-// Pay-at-table checkout — Wix Payments (Base44 Payments).
+// Pay-at-table checkout — Stripe.
 // Public (no auth gate): a guest at a table need not be logged in to pay.
-// Looks up all unpaid orders at the table SERVER-SIDE, builds a single
-// Wix cart line for the total, and returns { redirectUrl }.
-// Correlation: productId "tablepayment:{tableNumber}" on the Base44Purchase;
-// the webhook marks all unpaid orders at that table as paid.
+// Looks up all unpaid orders at the table SERVER-SIDE, charges subtotal + tax + tip
+// in one line, and returns { redirectUrl } to Stripe's hosted checkout.
+// Correlation: metadata.kind = "table_payment" and the table number, so
+// stripe-event-deposit-webhook settles every unpaid order at that table.
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
+import { secrets } from "base44:runtime";
 import { verifyTableBillToken } from "../../shared/tableBillToken.js";
-
-const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
+import { createStripeCheckoutSession } from "../../shared/stripeCheckout.js";
 
 function resolveAppUrl(req: Request): string {
   return (
     req.headers.get("x-base44-app-url") ||
-    Deno.env.get("WIX_CHECKOUT_APP_URL") ||
+    Deno.env.get("APP_URL") ||
     ""
   );
 }
@@ -23,10 +23,9 @@ export default async function(req: Request) {
     if (req.method !== "POST") {
       return Response.json({ error: "Method not allowed" }, { status: 405 });
     }
-    const WIX_API_KEY = Deno.env.get("WIX_CHECKOUT_API_KEY");
-    const WIX_SITE_ID = Deno.env.get("WIX_CHECKOUT_SITE_ID");
-    if (!WIX_API_KEY || !WIX_SITE_ID) {
-      console.error("create-table-payment-checkout: Wix payment config not set");
+    const stripeSecret = secrets.get("STRIPE_SECRET_KEY");
+    if (!stripeSecret) {
+      console.error("create-table-payment-checkout: STRIPE_SECRET_KEY not set");
       return Response.json({ error: "Payments not configured" }, { status: 500 });
     }
     const appUrl = resolveAppUrl(req);
@@ -62,7 +61,6 @@ export default async function(req: Request) {
       return Response.json({ error: "No unpaid orders found for this table." }, { status: 400 });
     }
 
-    // Calculate subtotal from all unpaid orders
     let subtotal = 0;
     for (const order of orders) {
       for (const item of (order.items || [])) {
@@ -100,66 +98,31 @@ export default async function(req: Request) {
       );
     }
 
-    const productId = `tablepayment:${tableNumber}`;
+    const totalCents = Math.round(total * 100);
     const productName = tipAmount > 0
       ? `Table ${tableNumber} Payment (incl. $${tipAmount.toFixed(2)} tip)`
       : `Table ${tableNumber} Payment`;
 
     let appUser = null;
     try { appUser = await base44.auth.me(); } catch (_) { appUser = null; }
-    const customerInfo = appUser?.email ? { email: appUser.email } : null;
 
-    const constructBody = {
-      cart: {
-        items: [{ name: productName, quantity: 1, price: total.toFixed(2) }],
-        ...(customerInfo ? { customerInfo } : {}),
+    const session = await createStripeCheckoutSession({
+      secretKey: stripeSecret,
+      lineItems: [{ name: productName, quantity: 1, unitAmount: totalCents }],
+      metadata: {
+        kind: "table_payment",
+        table_number: tableNumber,
+        expected_cents: totalCents,
       },
-      callbackUrls: {
-        thankYouPageUrl: `${appUrl}/ThankYou`,
-        postFlowUrl: `${appUrl}/`,
-      },
-    };
-
-    const wixRes = await fetch(CONSTRUCT_URL, {
-      method: "POST",
-      headers: {
-        Authorization: WIX_API_KEY,
-        "wix-site-id": WIX_SITE_ID,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(constructBody),
+      successUrl: `${appUrl}/ThankYou`,
+      cancelUrl: `${appUrl}/pay-at-table?table=${encodeURIComponent(tableNumber)}&token=${encodeURIComponent(body.token || "")}`,
+      customerEmail: appUser?.email || null,
+      clientReferenceId: `table:${tableNumber}`,
     });
 
-    if (!wixRes.ok) {
-      const errText = await wixRes.text();
-      console.error("create-table-payment-checkout: Wix construct failed", { status: wixRes.status, errText });
-      return Response.json({ error: "Could not start checkout" }, { status: 502 });
-    }
-
-    const { checkoutSession } = await wixRes.json();
-    const checkoutSessionId: string = checkoutSession?.id;
-    const redirectUrl: string = checkoutSession?.redirectUrl;
-
-    if (!checkoutSessionId || !redirectUrl) {
-      console.error("create-table-payment-checkout: missing checkoutSession id/redirectUrl", checkoutSession);
-      return Response.json({ error: "Could not start checkout" }, { status: 502 });
-    }
-
-    await base44.asServiceRole.entities.Base44Purchase.create({
-      checkoutSessionId,
-      status: "pending",
-      appUserId: appUser?.id ?? null,
-      buyerEmail: appUser?.email ?? null,
-      productId,
-      productName,
-      quantity: 1,
-      amount: total.toFixed(2),
-      currency: "USD",
-    });
-
-    return Response.json({ redirectUrl });
+    return Response.json({ redirectUrl: session.url });
   } catch (err) {
     console.error("create-table-payment-checkout: unhandled error", err);
-    return Response.json({ error: "Internal error" }, { status: 500 });
+    return Response.json({ error: "Could not start checkout" }, { status: 502 });
   }
 }

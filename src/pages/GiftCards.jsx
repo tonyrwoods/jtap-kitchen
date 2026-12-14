@@ -78,11 +78,10 @@ export default function GiftCards() {
         setLoading(false);
         return;
       }
-      // 2. Start a secure Wix checkout for the gift card denomination.
+      // 2. Start a secure Stripe checkout for the gift card denomination.
       setRedirecting(true);
-      const checkout = await base44.functions.invoke('create-checkout', {
-        productId: `giftcard:${purchase.data.id}`,
-        quantity: 1,
+      const checkout = await base44.functions.invoke('create-gift-card-checkout', {
+        gift_card_id: purchase.data.id,
       });
       const redirectUrl = checkout.data?.redirectUrl;
       if (!redirectUrl) {
@@ -91,7 +90,7 @@ export default function GiftCards() {
         setLoading(false);
         return;
       }
-      // 3. Hand off to Wix's hosted payment page.
+      // 3. Hand off to Stripe's hosted payment page.
       trackPixel("InitiateCheckout", { content_name: "Gift Card", value: Number(finalAmount) || 0, currency: "USD" });
       window.location.href = redirectUrl;
     } catch {

@@ -11,6 +11,8 @@ import { secrets } from "base44:runtime";
 import { sendEventDepositEmail } from "../../shared/sendEventDepositEmail.js";
 import { notifyLargePartyApproval } from "../../shared/largePartyApproval.js";
 import { postLedgerPayment, paymentEntry, sendBanquetReceipt } from "../../shared/banquetPayments.js";
+import { fulfillTakeoutOrder, fulfillTablePayment } from "../../shared/orderPaymentFulfillment.js";
+import { fulfillEventTicket } from "../../shared/eventTicketFulfillment.js";
 
 function resolveAppUrl(req) {
   return req.headers.get("x-base44-app-url") || Deno.env.get("APP_URL") || "";
@@ -137,6 +139,143 @@ export default async function(req) {
         summary: `Received with no completed payment (${(session && session.payment_status) || "no payment status"}), so nothing was applied.`,
       });
       return Response.json({ received: true, ignored: event.type });
+    }
+
+    // This app's own checkouts (takeout, pay-at-table, gift cards) tag their sessions
+    // with metadata.kind so they route here instead of the deposit branches.
+    if (meta.kind === "takeout_order" || meta.kind === "table_payment" || meta.kind === "event_ticket" || meta.kind === "gift_card") {
+      const expectedCents = Number(meta.expected_cents) || 0;
+      if (Number(session.amount_total) !== expectedCents) {
+        console.error("stripe-event-deposit-webhook: amount mismatch", { kind: meta.kind, charged: session.amount_total, expected: expectedCents });
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: "Needs Attention",
+          reference_type: "Unknown",
+          amount: Number(session.amount_total || 0) / 100,
+          summary: "A payment came in for an amount that did not match what was ordered, so nothing was fulfilled.",
+          error_message: `Charged ${session.amount_total} vs expected ${expectedCents} cents`,
+        });
+        return Response.json({ received: true, mismatch: true });
+      }
+
+      const buyerEmail = (session.customer_details && session.customer_details.email) || session.customer_email || null;
+      const paidTotal = Number(session.amount_total) / 100;
+
+      if (meta.kind === "takeout_order") {
+        const orderId = String(meta.order_id || "");
+        let orderExists = true;
+        try {
+          await db.entities.Order.get(orderId);
+        } catch {
+          orderExists = false;
+        }
+        if (!orderExists) {
+          await logEvent(db, {
+            event_type: event.type,
+            event_id: event.id || "",
+            status: "Needs Attention",
+            reference_type: "Unknown",
+            amount: paidTotal,
+            summary: "A takeout payment succeeded but the order no longer exists, so nothing was fulfilled.",
+            error_message: `Order ${orderId} not found`,
+          });
+          return Response.json({ error: "Order not found" }, { status: 404 });
+        }
+        const result = await fulfillTakeoutOrder(base44, db, orderId, { buyerEmail, paidTotal, paymentRef: paymentId });
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: result.applied ? "Processed" : "Ignored",
+          reference_type: "Unknown",
+          reference_id: orderId,
+          amount: paidTotal,
+          summary: result.applied
+            ? `Takeout payment received — the order was sent to the kitchen.`
+            : "This takeout order was already paid, so nothing changed.",
+        });
+        return Response.json({ received: true });
+      }
+
+      if (meta.kind === "table_payment") {
+        const tableNumber = Number(meta.table_number);
+        const result = await fulfillTablePayment(base44, db, tableNumber, { buyerEmail, paidTotal, paymentRef: paymentId });
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: result.applied ? "Processed" : "Ignored",
+          reference_type: "Unknown",
+          reference_id: String(tableNumber),
+          amount: paidTotal,
+          summary: result.applied
+            ? `Table ${tableNumber} paid — ${result.orders} order(s) settled.`
+            : `Table ${tableNumber} had no unpaid orders, so nothing changed.`,
+        });
+        return Response.json({ received: true });
+      }
+
+      if (meta.kind === "event_ticket") {
+        const reservationId = String(meta.reservation_id || "");
+        const result = await fulfillEventTicket(base44, db, reservationId);
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: result.applied ? "Processed" : "Ignored",
+          reference_type: "Reservation",
+          reference_id: reservationId,
+          amount: paidTotal,
+          summary: result.applied
+            ? `Event ticket paid — the booking was confirmed and the guest emailed.`
+            : "This event booking was already settled, so nothing changed.",
+        });
+        return Response.json({ received: true });
+      }
+
+      // Gift card: activating the card triggers the sendGiftCardConfirmation
+      // automation (Pending → Active), which emails purchaser and recipient.
+      const giftCardId = String(meta.gift_card_id || "");
+      let card = null;
+      try {
+        card = await db.entities.GiftCard.get(giftCardId);
+      } catch (lookupErr) {
+        console.error("stripe-event-deposit-webhook: gift card lookup failed", { giftCardId, message: lookupErr?.message });
+      }
+      if (!card) {
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: "Needs Attention",
+          reference_type: "Unknown",
+          reference_id: giftCardId,
+          amount: paidTotal,
+          summary: "A gift card payment succeeded but the card no longer exists, so it was not activated.",
+          error_message: `Gift card ${giftCardId} not found`,
+        });
+        return Response.json({ error: "Gift card not found" }, { status: 404 });
+      }
+      if (card.status === "Pending Payment") {
+        await db.entities.GiftCard.update(giftCardId, { status: "Active" });
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: "Processed",
+          reference_type: "Unknown",
+          reference_id: giftCardId,
+          amount: paidTotal,
+          summary: `Gift card ${card.code || ""} activated.`,
+        });
+      } else {
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: "Ignored",
+          reference_type: "Unknown",
+          reference_id: giftCardId,
+          amount: paidTotal,
+          summary: `The gift card was already ${card.status}, so nothing changed.`,
+        });
+      }
+      return Response.json({ received: true });
     }
 
     // Banquet (BEO) deposit paid through a payment link staff sent from Kitchen.

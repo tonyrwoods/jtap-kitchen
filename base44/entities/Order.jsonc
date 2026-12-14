@@ -123,6 +123,11 @@
       "title": "Refund Amount (USD)",
       "type": "number",
       "description": "Order subtotal recorded when a paid order was cancelled, for the refund to be issued in the payments dashboard."
+    },
+    "stripe_payment_id": {
+      "title": "Stripe Payment ID",
+      "type": "string",
+      "description": "The Stripe payment intent that paid this order, so a refund can be traced to the charge."
     }
   },
   "required": [

@@ -1,18 +1,18 @@
-// Takeout order checkout — Wix Payments (Base44 Payments).
+// Takeout order checkout — Stripe.
 // Public (no auth gate): a buyer need not be logged in to pay for takeout.
-// Resolves the pending takeout Order SERVER-SIDE, builds a multi-item Wix cart
-// from its validated line items, and returns { redirectUrl }.
-// Correlation: productId "takeout:{orderId}" on the Base44Purchase row;
-// the webhook marks the order paid when Wix confirms.
+// Resolves the pending takeout Order SERVER-SIDE, charges its validated line items
+// plus sales tax, and returns { redirectUrl } to Stripe's hosted checkout.
+// Correlation: the session carries metadata.kind = "takeout_order" and the order id,
+// so stripe-event-deposit-webhook marks the order paid and sends it to the kitchen.
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
-
-const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
+import { secrets } from "base44:runtime";
+import { createStripeCheckoutSession } from "../../shared/stripeCheckout.js";
 
 function resolveAppUrl(req: Request): string {
   return (
     req.headers.get("x-base44-app-url") ||
-    Deno.env.get("WIX_CHECKOUT_APP_URL") ||
+    Deno.env.get("APP_URL") ||
     ""
   );
 }
@@ -22,10 +22,9 @@ export default async function(req: Request) {
     if (req.method !== "POST") {
       return Response.json({ error: "Method not allowed" }, { status: 405 });
     }
-    const WIX_API_KEY = Deno.env.get("WIX_CHECKOUT_API_KEY");
-    const WIX_SITE_ID = Deno.env.get("WIX_CHECKOUT_SITE_ID");
-    if (!WIX_API_KEY || !WIX_SITE_ID) {
-      console.error("create-takeout-checkout: Wix payment config not set");
+    const stripeSecret = secrets.get("STRIPE_SECRET_KEY");
+    if (!stripeSecret) {
+      console.error("create-takeout-checkout: STRIPE_SECRET_KEY not set");
       return Response.json({ error: "Payments not configured" }, { status: 500 });
     }
     const appUrl = resolveAppUrl(req);
@@ -58,18 +57,18 @@ export default async function(req: Request) {
       return Response.json({ error: "Order has no items" }, { status: 400 });
     }
 
-    // Build Wix cart items from the server-validated order items
-    const cartItems = order.items.map((item: any) => ({
+    // Build the charge from the server-validated order items.
+    const lineItems = order.items.map((item: any) => ({
       name: String(item.name || "Menu Item"),
       quantity: Number(item.quantity) || 1,
-      price: Number(item.unit_price || 0).toFixed(2),
+      unitAmount: Math.round((Number(item.unit_price) || 0) * 100),
     }));
 
-    const total = order.items.reduce(
+    const subtotal = order.items.reduce(
       (sum: number, item: any) => sum + (Number(item.unit_price) || 0) * (Number(item.quantity) || 0),
       0
     );
-    if (total < 0.5) {
+    if (subtotal < 0.5) {
       return Response.json({ error: "Order total must be at least $0.50" }, { status: 400 });
     }
 
@@ -82,75 +81,37 @@ export default async function(req: Request) {
     } catch (settingsErr) {
       console.error("create-takeout-checkout: tax rate lookup failed, using default", settingsErr?.message);
     }
-    const taxAmount = Math.round(total * taxRate) / 100;
-    if (taxAmount >= 0.01) {
-      cartItems.push({
-        name: `Sales Tax (${taxRate}%)`,
-        quantity: 1,
-        price: taxAmount.toFixed(2),
-      });
+    const taxCents = Math.round(subtotal * taxRate);
+    if (taxCents >= 1) {
+      lineItems.push({ name: `Sales Tax (${taxRate}%)`, quantity: 1, unitAmount: taxCents });
     }
-    const chargedTotal = Math.round((total + taxAmount) * 100) / 100;
 
-    const productId = `takeout:${orderId}`;
-    const productName = `Takeout Order — ${order.pickup_name || order.customer_name || "Guest"}`;
+    const chargedTotalCents = lineItems.reduce(
+      (sum: number, item: any) => sum + item.unitAmount * item.quantity,
+      0
+    );
 
-    // Capture buyer email if signed in
+    // Capture buyer email if signed in; Stripe collects it otherwise.
     let appUser = null;
     try { appUser = await base44.auth.me(); } catch (_) { appUser = null; }
-    const customerInfo = appUser?.email ? { email: appUser.email } : null;
 
-    const constructBody = {
-      cart: {
-        items: cartItems,
-        ...(customerInfo ? { customerInfo } : {}),
+    const session = await createStripeCheckoutSession({
+      secretKey: stripeSecret,
+      lineItems,
+      metadata: {
+        kind: "takeout_order",
+        order_id: orderId,
+        expected_cents: chargedTotalCents,
       },
-      callbackUrls: {
-        thankYouPageUrl: `${appUrl}/ThankYou`,
-        postFlowUrl: `${appUrl}/`,
-      },
-    };
-
-    const wixRes = await fetch(CONSTRUCT_URL, {
-      method: "POST",
-      headers: {
-        Authorization: WIX_API_KEY,
-        "wix-site-id": WIX_SITE_ID,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(constructBody),
+      successUrl: `${appUrl}/ThankYou`,
+      cancelUrl: `${appUrl}/menu`,
+      customerEmail: appUser?.email || null,
+      clientReferenceId: `takeout:${orderId}`,
     });
 
-    if (!wixRes.ok) {
-      const errText = await wixRes.text();
-      console.error("create-takeout-checkout: Wix construct failed", { status: wixRes.status, errText });
-      return Response.json({ error: "Could not start checkout" }, { status: 502 });
-    }
-
-    const { checkoutSession } = await wixRes.json();
-    const checkoutSessionId: string = checkoutSession?.id;
-    const redirectUrl: string = checkoutSession?.redirectUrl;
-
-    if (!checkoutSessionId || !redirectUrl) {
-      console.error("create-takeout-checkout: missing checkoutSession id/redirectUrl", checkoutSession);
-      return Response.json({ error: "Could not start checkout" }, { status: 502 });
-    }
-
-    await base44.asServiceRole.entities.Base44Purchase.create({
-      checkoutSessionId,
-      status: "pending",
-      appUserId: appUser?.id ?? null,
-      buyerEmail: appUser?.email ?? null,
-      productId,
-      productName,
-      quantity: 1,
-      amount: chargedTotal.toFixed(2),
-      currency: "USD",
-    });
-
-    return Response.json({ redirectUrl });
+    return Response.json({ redirectUrl: session.url });
   } catch (err) {
     console.error("create-takeout-checkout: unhandled error", err);
-    return Response.json({ error: "Internal error" }, { status: 500 });
+    return Response.json({ error: "Could not start checkout" }, { status: 502 });
   }
 }

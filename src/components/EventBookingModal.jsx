@@ -50,9 +50,8 @@ export default function EventBookingModal({ event, onClose, onWaitlist, onBookin
       if (res.data.requires_payment) {
         // Paid event → hand off to secure checkout. Seats are already held.
         setRedirecting(true);
-        const checkout = await base44.functions.invoke("create-checkout", {
-          productId: `event:${res.data.reservation_id}`,
-          quantity: guestCount,
+        const checkout = await base44.functions.invoke("create-event-ticket-checkout", {
+          reservation_id: res.data.reservation_id,
         });
         const redirectUrl = checkout.data?.redirectUrl;
         if (!redirectUrl) {
