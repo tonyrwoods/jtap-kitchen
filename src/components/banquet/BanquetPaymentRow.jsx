@@ -1,5 +1,6 @@
 import { CalendarDays, Users, ChevronRight } from "lucide-react";
 import { paymentStatusMeta, formatBanquetDate } from "@/lib/banquetStatus";
+import { nextMilestone } from "./BanquetPaymentSchedule";
 
 const LINK_STATUS = {
   Sent: { label: "Link sent · waiting", className: "bg-amber-100 text-amber-800" },
@@ -13,6 +14,7 @@ const LINK_STATUS = {
 export default function BanquetPaymentRow({ row, onManage }) {
   const meta = paymentStatusMeta(row.status_label);
   const link = LINK_STATUS[row.payment_link_status];
+  const next = nextMilestone(row);
 
   return (
     <div className="bg-card border border-border rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -50,6 +52,7 @@ export default function BanquetPaymentRow({ row, onManage }) {
           <span className={row.balance > 0 ? "font-semibold text-amber-800" : "font-semibold text-green-700"}>
             ${row.balance.toFixed(2)}
           </span>
+          {next ? ` · Next: ${next.label} $${next.amount.toFixed(2)}${next.due_date ? ` due ${formatBanquetDate(next.due_date)}` : ""}` : ""}
           {row.guaranteed_count ? ` · Final count ${row.guaranteed_count} confirmed` : ""}
           {row.payments?.length ? ` · ${row.payments.length} payment${row.payments.length === 1 ? "" : "s"} on file` : ""}
           {row.refundable_deposit_waived ? " · Refundable deposit waived" : ""}

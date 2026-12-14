@@ -120,6 +120,27 @@
         }
       }
     },
+    "milestones": {
+      "type": "array",
+      "title": "Payment Schedule",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Milestone"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount Due (USD)"
+          },
+          "due_date": {
+            "type": "string",
+            "title": "Due Date (YYYY-MM-DD)"
+          }
+        }
+      }
+    },
     "payment_link_status": {
       "type": "string",
       "title": "Payment Link Status",

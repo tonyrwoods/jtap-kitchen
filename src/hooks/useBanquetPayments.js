@@ -62,6 +62,7 @@ export default function useBanquetPayments() {
         guarantee_deadline: pay?.guarantee_deadline || ev.guests?.guarantee_deadline || "",
         guarantee_token: pay?.guarantee_token || "",
         guarantee_link_sent_at: pay?.guarantee_link_sent_at || "",
+        milestones: Array.isArray(pay?.milestones) ? pay.milestones : [],
         guaranteed_count: Number(pay?.guaranteed_count) || 0,
         guarantee_confirmed_at: pay?.guarantee_confirmed_at || "",
         days_out: daysUntil(ev.function_date),
