@@ -165,7 +165,7 @@ export default function DigitalMenu() {
             <Tagline className="text-sm text-primary mt-1" />
           </div>
           {/* Food / Liquor toggle + Print */}
-          <div className="flex items-center justify-center gap-3 mb-4">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-4">
             <div className="inline-flex rounded-full border border-border bg-muted/50 p-1">
               <button
                 onClick={() => setView("food")}
@@ -202,10 +202,10 @@ export default function DigitalMenu() {
             {tableToken && (
               <Link
                 to={`/pay-at-table?table=${encodeURIComponent(tableNum || "")}&token=${encodeURIComponent(tableToken)}`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-primary/40 bg-primary/5 text-primary font-body text-sm font-medium hover:bg-primary/10 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-primary/40 bg-primary/5 text-primary font-body text-sm font-medium hover:bg-primary/10 transition-colors whitespace-nowrap"
               >
                 <Receipt className="w-4 h-4" />
-                <span className="hidden sm:inline">Bill &amp; Pay</span>
+                <span>Make Payment</span>
               </Link>
             )}
           </div>
@@ -351,7 +351,7 @@ export default function DigitalMenu() {
       {cartCount > 0 && !cartOpen && (
         <button
           onClick={() => setCartOpen(true)}
-          className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 bg-primary text-primary-foreground px-5 py-3 rounded-full shadow-xl hover:opacity-90 transition-opacity"
+          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 bg-primary text-primary-foreground px-5 py-3 rounded-full shadow-xl hover:opacity-90 transition-opacity"
         >
           <ShoppingBag className="w-5 h-5" />
           <span className="font-body text-sm font-semibold">{cartCount} {cartCount === 1 ? "item" : "items"}</span>

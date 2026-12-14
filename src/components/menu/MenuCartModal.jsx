@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { X, Plus, Minus, Trash2, ShoppingBag, CheckCircle, Loader2, UtensilsCrossed, Store, Info } from "lucide-react";
+import { X, Plus, Minus, Trash2, ShoppingBag, CheckCircle, Loader2, UtensilsCrossed, Store, Info, Receipt } from "lucide-react";
 import ConsentLinks from "@/components/ConsentLinks";
 import { toast } from "sonner";
 
@@ -161,8 +162,16 @@ export default function MenuCartModal({
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4"><CheckCircle className="w-9 h-9 text-green-600" /></div>
             <h3 className="font-heading text-xl font-bold mb-2">Order Sent!</h3>
             <p className="font-body text-sm text-muted-foreground mb-1">Your order for Table {tableNum}{partySize ? ` (${partySize} people)` : ""} has been sent to the kitchen.</p>
-            <p className="font-body text-xs text-muted-foreground mb-6">Your server will bring it out shortly.</p>
-            <button onClick={onClose} className="px-6 py-2.5 bg-primary text-primary-foreground rounded-full font-body text-sm font-medium hover:opacity-90">Done</button>
+            <p className="font-body text-xs text-muted-foreground mb-6">Your server will bring it out shortly. You can pay whenever you're ready.</p>
+            {tableToken && (
+              <Link
+                to={`/pay-at-table?table=${encodeURIComponent(tableNum || "")}&token=${encodeURIComponent(tableToken)}`}
+                className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold hover:opacity-90"
+              >
+                <Receipt className="w-4 h-4" /> Make Payment
+              </Link>
+            )}
+            <button onClick={onClose} className="mt-2 px-6 py-2.5 border border-border rounded-full font-body text-sm font-medium hover:bg-muted">Done</button>
           </div>
         ) : selectedItems.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
