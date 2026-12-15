@@ -1,10 +1,15 @@
 // Auth for the AI receptionist (RestoVoice AI) endpoints.
 //
 // The receptionist is a separate app, so it cannot present an app-user session.
-// It authenticates with a shared key sent in the `x-receptionist-key` header,
-// compared in constant time. Signed-in admins are also allowed through — that
-// is how the team can test an endpoint from inside this app.
+// It authenticates with a shared key compared in constant time. The key is read
+// from the `x-receptionist-key` header (the documented one), and also from
+// `x-restovoice-key`, `x-api-key` or an `Authorization: Bearer <key>` header, so
+// a caller that sends the right secret under a different name still gets in.
+// Signed-in admins are also allowed through — that is how the team can test an
+// endpoint from inside this app.
 import { secrets } from "base44:runtime";
+
+const KEY_HEADERS = ["x-receptionist-key", "x-restovoice-key", "x-api-key"];
 
 function safeEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string") return false;
@@ -16,6 +21,15 @@ function safeEqual(a, b) {
   return diff === 0;
 }
 
+function providedKey(req) {
+  for (const name of KEY_HEADERS) {
+    const value = String(req.headers.get(name) || "").trim();
+    if (value) return value;
+  }
+  const authorization = String(req.headers.get("authorization") || "").trim();
+  return authorization.replace(/^Bearer\s+/i, "").trim();
+}
+
 function hasReceptionistKey(req) {
   let expected = "";
   try {
@@ -24,7 +38,7 @@ function hasReceptionistKey(req) {
     return false;
   }
   if (!expected) return false;
-  const provided = String(req.headers.get("x-receptionist-key") || "").trim();
+  const provided = providedKey(req);
   if (!provided) return false;
   return safeEqual(provided, expected);
 }
@@ -35,6 +49,22 @@ export async function authorizeReceptionist(req, base44) {
   return user?.role === "admin";
 }
 
-export function unauthorized() {
-  return Response.json({ error: "Unauthorized" }, { status: 401 });
+// Says which key header arrived (names only, never values) so a rejected
+// hand-off can be diagnosed instead of looking like a mystery 401.
+export function unauthorized(req) {
+  const received = [];
+  try {
+    req?.headers?.forEach?.((_value, name) => {
+      if (/key|auth/i.test(name)) received.push(name.toLowerCase());
+    });
+  } catch {
+    // header inspection is best-effort only
+  }
+  return Response.json({
+    error: "Unauthorized",
+    expected_header: "x-receptionist-key",
+    accepted_headers: [...KEY_HEADERS, "authorization (Bearer)"],
+    key_headers_received: received,
+    hint: "The key must match this app's RECEPTIONIST_API_KEY secret exactly, with no extra characters.",
+  }, { status: 401 });
 }

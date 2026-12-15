@@ -11,7 +11,7 @@ import { enforceRateLimit } from '../../shared/rateLimit.js';
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    if (!(await authorizeReceptionist(req, base44))) return unauthorized();
+    if (!(await authorizeReceptionist(req, base44))) return unauthorized(req);
 
     const body = await req.json().catch(() => ({}));
     const customer_name = String(body.customer_name || body.pickup_name || '').trim();
