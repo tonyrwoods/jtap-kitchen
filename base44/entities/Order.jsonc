@@ -96,6 +96,17 @@
       "title": "Pickup Phone (takeout)",
       "type": "string"
     },
+    "sms_opt_in": {
+      "title": "Guest Asked for a Ready Text",
+      "type": "boolean",
+      "default": false,
+      "description": "True only when the guest ticked \"text me when my order is ready\" on the takeout order form. A phone number alone is never treated as consent, so no ready text is sent without this."
+    },
+    "ready_sms_sent_at": {
+      "title": "Ready Text Sent At (ISO)",
+      "type": "string",
+      "description": "Stamped when the order-ready text goes out, so a guest is texted once per order."
+    },
     "cancelled_at": {
       "title": "Cancelled At (ISO)",
       "type": "string"

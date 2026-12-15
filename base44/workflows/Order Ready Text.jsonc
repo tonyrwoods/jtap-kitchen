@@ -1,0 +1,40 @@
+{
+  "name": "Order Ready Text",
+  "description": "Texts a takeout guest the moment the kitchen marks their order Ready \u2014 only when they ticked the box asking for one.",
+  "trigger": {
+    "condition": "${ .trigger.data.status == \"Ready\" and .trigger.old_data.status != \"Ready\" }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Order"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "order_ready_text",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_ready_text": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "sendOrderReadySms",
+            "args": {
+              "order_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Text the guest their order is ready",
+            "description": "Only when they opted in"
+          }
+        }
+      }
+    ]
+  }
+}

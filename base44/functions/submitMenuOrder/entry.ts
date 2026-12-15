@@ -11,7 +11,7 @@ export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
-    const { table_number, party_size, items, customer_name, notes, order_type, pickup_name, pickup_phone } = body;
+    const { table_number, party_size, items, customer_name, notes, order_type, pickup_name, pickup_phone, sms_opt_in } = body;
 
     const isTakeout = order_type === "takeout";
 
@@ -116,6 +116,8 @@ export default async function (req) {
       payment_status: isTakeout ? 'unpaid' : 'unpaid',
       pickup_name: isTakeout ? String(pickup_name).slice(0, 100) : undefined,
       pickup_phone: isTakeout ? String(pickup_phone).slice(0, 30) : undefined,
+      // Only the guest's own tick on the order form counts as consent.
+      sms_opt_in: isTakeout ? sms_opt_in === true : false,
     });
 
     return Response.json({ success: true, order_id: order.id, table_number: tableNum });

@@ -27,6 +27,7 @@ export default function MenuCartModal({
   const [partySize, setPartySize] = useState("");
   const [pickupName, setPickupName] = useState("");
   const [pickupPhone, setPickupPhone] = useState("");
+  const [notifySms, setNotifySms] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(null);
   // Set once a takeout order exists but its payment page did not open, so the
@@ -89,6 +90,7 @@ export default function MenuCartModal({
         order_type: mode,
         pickup_name: mode === "takeout" ? pickupName : undefined,
         pickup_phone: mode === "takeout" ? pickupPhone : undefined,
+        sms_opt_in: mode === "takeout" ? notifySms : false,
       });
 
       if (!orderRes.data?.success) {
@@ -241,6 +243,17 @@ export default function MenuCartModal({
                       <input type="text" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Your name" />
                     </div>
                   </div>
+                  <label className="flex items-start gap-2 pt-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 accent-primary"
+                      checked={notifySms}
+                      onChange={(e) => setNotifySms(e.target.checked)}
+                    />
+                    <span className="font-body text-xs text-muted-foreground leading-snug">
+                      Text me when my order is ready. Up to 2 msgs per order. Msg &amp; data rates may apply. Reply STOP to opt out.
+                    </span>
+                  </label>
                 </div>
               )}
               <input className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-body" placeholder="Order notes (optional)" value={orderNotes} onChange={(e) => setOrderNotes(e.target.value)} />
