@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { authorizeReceptionist, unauthorized } from '../../shared/receptionistAuth.js';
+import { authorizeReceptionist, unauthorized, authDiagnostics } from '../../shared/receptionistAuth.js';
 import { enforceRateLimit } from '../../shared/rateLimit.js';
 
 // Order intake for the separate ordering page (jtapent.com/order).
@@ -10,6 +10,19 @@ import { enforceRateLimit } from '../../shared/rateLimit.js';
 // The caller authenticates with the same shared key as the receptionist tools.
 export default async function (req) {
   try {
+    // A key-free GET answers whether requests reach this function at all. If
+    // this comes back as JSON, the function is being reached and any 401 on a
+    // POST is this app's own key check; a bare 401 here means something in
+    // front of the function refused the request. No secret value is returned.
+    if (req.method === 'GET') {
+      return Response.json({
+        ok: true,
+        endpoint: 'receptionistOrder',
+        accepts: 'POST with a JSON order',
+        ...authDiagnostics(),
+      });
+    }
+
     const base44 = createClientFromRequest(req);
     if (!(await authorizeReceptionist(req, base44))) return unauthorized(req);
 

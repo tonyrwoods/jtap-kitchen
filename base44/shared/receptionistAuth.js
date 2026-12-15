@@ -49,8 +49,27 @@ export async function authorizeReceptionist(req, base44) {
   return user?.role === "admin";
 }
 
+// What this app expects, without ever revealing the key itself: the header
+// names it reads and whether a secret is readable at runtime. Shared by the
+// health answer and the rejection so both tell the same story.
+export function authDiagnostics() {
+  let configured = false;
+  try {
+    configured = Boolean(String(secrets.get("RECEPTIONIST_API_KEY") || "").trim());
+  } catch {
+    configured = false;
+  }
+  return {
+    expected_header: "x-receptionist-key",
+    accepted_headers: [...KEY_HEADERS, "authorization (Bearer)"],
+    secret_configured: configured,
+  };
+}
+
 // Says which key header arrived (names only, never values) so a rejected
-// hand-off can be diagnosed instead of looking like a mystery 401.
+// hand-off can be diagnosed instead of looking like a mystery 401. A body
+// shaped like this means the request DID reach the function; a bare 401 with
+// no body means something in front of the function refused it.
 export function unauthorized(req) {
   const received = [];
   try {
@@ -62,8 +81,8 @@ export function unauthorized(req) {
   }
   return Response.json({
     error: "Unauthorized",
-    expected_header: "x-receptionist-key",
-    accepted_headers: [...KEY_HEADERS, "authorization (Bearer)"],
+    rejected_by: "receptionistAuth (inside the function)",
+    ...authDiagnostics(),
     key_headers_received: received,
     hint: "The key must match this app's RECEPTIONIST_API_KEY secret exactly, with no extra characters.",
   }, { status: 401 });
