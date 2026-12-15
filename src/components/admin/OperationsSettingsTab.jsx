@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { toast } from "sonner";
-import { Save, Hourglass, Users, Clock, DollarSign, Crown } from "lucide-react";
+import { Save, Hourglass, Users, Clock, DollarSign, Crown, MessageSquare } from "lucide-react";
 
 // Admin editor for the reservation availability engine's tuning knobs:
 // per-service seating capacities, dining turn duration, slot interval, and
@@ -24,9 +24,10 @@ const FIELDS = [
   { key: "tier_upgrade_enabled", label: "Automatic Tier Upgrades", group: "Loyalty", type: "boolean", help: "Master toggle for the daily tier-upgrade job. When off, no members are promoted." },
   { key: "tier_upgrade_min_days_as_member", label: "Min Days as Member", group: "Loyalty", help: "Days a member must have been enrolled before they are eligible for upgrade. 0 = no waiting period." },
   { key: "tier_upgrade_notify_members", label: "Notify Members on Upgrade", group: "Loyalty", type: "boolean", help: "Send a congratulatory email to members when they are promoted to a new tier." },
+  { key: "review_link", label: "Review Link", group: "Reviews", type: "text", help: "Where guests land to leave a review. The daily 11am review text sends nothing while this is empty." },
 ];
 
-const GROUPS = ["Capacity", "Turn", "Deposits", "Loyalty"];
+const GROUPS = ["Capacity", "Turn", "Deposits", "Loyalty", "Reviews"];
 
 export default function OperationsSettingsTab() {
   const [record, setRecord] = useState(null);
@@ -56,6 +57,7 @@ export default function OperationsSettingsTab() {
       tier_upgrade_enabled: rec.tier_upgrade_enabled ?? true,
       tier_upgrade_min_days_as_member: rec.tier_upgrade_min_days_as_member ?? 0,
       tier_upgrade_notify_members: rec.tier_upgrade_notify_members ?? true,
+      review_link: rec.review_link ?? "",
     });
     setLoading(false);
   };
@@ -69,6 +71,7 @@ export default function OperationsSettingsTab() {
     try {
       const data = Object.fromEntries(Object.entries(form).map(([k, v]) => {
         if (k === "reservation_deposit_enabled" || k === "tier_upgrade_enabled" || k === "tier_upgrade_notify_members") return [k, Boolean(v)];
+        if (k === "review_link") return [k, String(v ?? "").trim()];
         return [k, Number(v) || 0];
       }));
       const updated = await base44.entities.AppSettings.update(record.id, data);
@@ -101,7 +104,7 @@ export default function OperationsSettingsTab() {
           {GROUPS.map((group) => (
             <div key={group}>
               <p className="font-body text-xs uppercase tracking-[0.2em] font-semibold text-muted-foreground mb-3 flex items-center gap-1.5">
-                {group === "Capacity" ? <Users className="w-3.5 h-3.5" /> : group === "Turn" ? <Clock className="w-3.5 h-3.5" /> : group === "Loyalty" ? <Crown className="w-3.5 h-3.5" /> : <DollarSign className="w-3.5 h-3.5" />}
+                {group === "Capacity" ? <Users className="w-3.5 h-3.5" /> : group === "Turn" ? <Clock className="w-3.5 h-3.5" /> : group === "Loyalty" ? <Crown className="w-3.5 h-3.5" /> : group === "Reviews" ? <MessageSquare className="w-3.5 h-3.5" /> : <DollarSign className="w-3.5 h-3.5" />}
                 {group}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -112,6 +115,11 @@ export default function OperationsSettingsTab() {
                         <input type="checkbox" checked={form[f.key] ?? false} onChange={(e) => set(f.key, e.target.checked)} className="rounded" />
                         <span className="font-body text-sm">{f.label}</span>
                       </label>
+                    ) : f.type === "text" ? (
+                      <>
+                        <label className="font-body text-sm text-foreground mb-1 block">{f.label}</label>
+                        <input type="url" className={input} placeholder="https://…" value={form[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} />
+                      </>
                     ) : (
                       <>
                         <label className="font-body text-sm text-foreground mb-1 block">{f.label}</label>

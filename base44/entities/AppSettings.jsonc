@@ -66,6 +66,11 @@
       "type": "string",
       "title": "Restaurant Address"
     },
+    "review_link": {
+      "type": "string",
+      "title": "Review Request Link",
+      "description": "The page guests are sent to after a visit to leave a review. The daily review-request text sends nothing while this is empty."
+    },
     "loyalty_points_per_dollar": {
       "type": "number",
       "title": "Loyalty Points Earned Per Dollar Spent",

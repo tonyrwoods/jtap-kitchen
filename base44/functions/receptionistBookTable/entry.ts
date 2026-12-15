@@ -4,8 +4,11 @@ import { enforceRateLimit } from '../../shared/rateLimit.js';
 import {
   timeToMinutes, isValidReservationTime, dayServiceLabel,
   overlappingCovers, ACTIVE_STATUSES, windowForTime, capacityForWindow,
-  isDiningClosedDate,
+  isDiningClosedDate, minutesToTime12,
 } from '../../shared/reservationAvailability.js';
+
+// A seated party holds its table for this long before the table is offered again.
+const TABLE_TURN_MINUTES = 120;
 
 const OPENING_DATE = '2026-08-12';
 
@@ -91,6 +94,50 @@ export default async function (req) {
       }, { status: 409 });
     }
 
+    // Seat the party against the floor plan: the smallest table that fits, in the
+    // guest's preferred section when they have one. A table stays out of play for
+    // TABLE_TURN_MINUTES after another party is seated at it. When every fitting
+    // table is taken at that time, offer another time instead of confirming.
+    const floorTables = await base44.asServiceRole.entities.Table.filter({ is_active: true });
+    const fitting = floorTables
+      .filter((t) => Number(t.capacity) >= partySize)
+      .sort((a, b) => Number(a.capacity) - Number(b.capacity));
+    const requestedSection = String(body.section || body.preferred_section || '').trim();
+    const inSection = requestedSection ? fitting.filter((t) => t.section === requestedSection) : [];
+    const tablePool = inSection.length > 0 ? inSection : fitting;
+
+    const tableIsFree = (tableNumber, startMin) => !active.some((r) => {
+      if (Number(r.table_number) !== Number(tableNumber)) return false;
+      const seated = timeToMinutes(r.time);
+      return seated !== null && Math.abs(seated - startMin) < TABLE_TURN_MINUTES;
+    });
+
+    const assignedTable = tablePool.find((t) => tableIsFree(t.table_number, reqMin));
+
+    if (tablePool.length > 0 && !assignedTable) {
+      const slotInterval = Number(settings.slot_interval_minutes) || 30;
+      const suggestions = [];
+      if (win) {
+        for (let m = win.open; m <= win.close; m += slotInterval) {
+          if (Math.abs(m - reqMin) < slotInterval) continue;
+          if (overlappingCovers(active, m, durationMinutes) + partySize > capacity) continue;
+          const free = tablePool.find((t) => tableIsFree(t.table_number, m));
+          if (free) suggestions.push({ minutes: m, time: minutesToTime12(m) });
+        }
+      }
+      suggestions.sort((a, b) => Math.abs(a.minutes - reqMin) - Math.abs(b.minutes - reqMin));
+      const options = suggestions.slice(0, 3).map((s) => s.time);
+      return Response.json({
+        error: options.length
+          ? `Every table that seats ${partySize} is taken at that time. Offer the guest ${options.join(' or ')} instead.`
+          : `Every table that seats ${partySize} is taken at that time, and no other time that day has one free. Offer another date, or hand off to the event team.`,
+        full: true,
+        available_times: options,
+      }, { status: 409 });
+    }
+
+    const tableNumber = assignedTable ? Number(assignedTable.table_number) : null;
+
     // A guest agrees out loud on the call, so the voice agent may forward the
     // answer as "yes"/"true" rather than a real boolean. Anything short of a
     // clear yes leaves it false — no text without consent.
@@ -110,6 +157,7 @@ export default async function (req) {
       status: 'Confirmed',
       confirmed_at: new Date().toISOString(),
       confirm_token: crypto.randomUUID(),
+      ...(tableNumber ? { table_number: tableNumber } : {}),
       deposit_amount: 0,
       deposit_status: 'Unpaid',
       admin_notes: 'Booked by AI receptionist (phone)',
@@ -123,6 +171,11 @@ export default async function (req) {
       date,
       time,
       party_size: partySize,
+      table_number: tableNumber,
+      table_section: assignedTable ? assignedTable.section : null,
+      seating: tableNumber
+        ? `Seated at table ${tableNumber}${assignedTable.section ? ` in ${assignedTable.section}` : ''}.`
+        : 'This party is larger than any single table, so staff will arrange the seating. Do not promise a specific table.',
       sms_opt_in: smsOptIn,
       confirmation_email: 'A confirmation email is sent automatically.',
       confirmation_sms: smsOptIn && phone

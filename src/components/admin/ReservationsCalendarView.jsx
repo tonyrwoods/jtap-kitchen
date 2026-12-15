@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { ChevronLeft, ChevronRight, Users, Clock, Check, X, Calendar } from "lucide-react";
+import { ChevronLeft, ChevronRight, Users, Clock, Check, X, Calendar, MapPin } from "lucide-react";
 import { toast } from "sonner";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -405,6 +405,12 @@ function DayView({ current, reservations, onSelect }) {
                     <Users className="w-3 h-3 text-muted-foreground" />
                     <span className="font-body text-xs">{r.party_size} guests</span>
                   </div>
+                  {r.table_number && (
+                    <div className="flex items-center gap-1 justify-end mb-1.5">
+                      <MapPin className="w-3 h-3 text-muted-foreground" />
+                      <span className="font-body text-xs">Table {r.table_number}</span>
+                    </div>
+                  )}
                   <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${s.chip}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
                     {r.status}

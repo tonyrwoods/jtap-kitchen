@@ -1,4 +1,4 @@
-import { X, User, Mail, Phone, Users, Clock, MessageSquare } from "lucide-react";
+import { X, User, Mail, Phone, Users, Clock, MessageSquare, MapPin } from "lucide-react";
 
 export default function ReservationDetailModal({ reservation, onClose }) {
   if (!reservation) return null;
@@ -33,6 +33,9 @@ export default function ReservationDetailModal({ reservation, onClose }) {
             {[
               { icon: Clock, label: `${reservation.date} at ${reservation.time}` },
               { icon: Users, label: `${reservation.party_size} guest${reservation.party_size > 1 ? "s" : ""}` },
+              ...(reservation.table_number
+                ? [{ icon: MapPin, label: `Table ${reservation.table_number}` }]
+                : []),
               { icon: Mail, label: reservation.email },
               { icon: Phone, label: reservation.phone || "—" },
             ].map(({ icon: Icon, label }) => (

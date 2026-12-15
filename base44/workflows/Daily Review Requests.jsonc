@@ -1,0 +1,44 @@
+{
+  "description": "Every morning at 11am, texts yesterday's guests who agreed to texts a link to leave a review. One ask per guest, never after a STOP.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 11 * * *",
+      "one_time_date": null,
+      "timezone": "America/Chicago",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Daily Review Requests",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "daily_review_requests",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "text_yesterdays_guests": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "dailyReviewRequests"
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Text yesterday's guests for a review",
+            "description": "Opted-in guests only, once per guest"
+          }
+        }
+      }
+    ]
+  }
+}

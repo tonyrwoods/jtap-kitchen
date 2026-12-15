@@ -26,6 +26,11 @@
       "type": "number",
       "title": "Party Size"
     },
+    "table_number": {
+      "type": "number",
+      "title": "Assigned Table Number",
+      "description": "The table this party is seated at. Set by the AI receptionist from the floor plan; empty for parties larger than any single table, which staff arrange."
+    },
     "special_requests": {
       "type": "string",
       "title": "Special Requests"
@@ -80,6 +85,11 @@
     "confirmation_email_sent_at": {
       "type": "string",
       "title": "Confirmation Email Sent At (ISO)"
+    },
+    "review_request_sent_at": {
+      "type": "string",
+      "title": "Review Request Text Sent At (ISO)",
+      "description": "Stamped when the daily 11am job texts this guest for a review, so each guest is asked once."
     },
     "waitlist_notified_at": {
       "type": "string",
