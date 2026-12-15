@@ -1,6 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import { sendTransactionalEmail } from '../../shared/sendTransactionalEmail.js';
 import { esc } from '../../shared/escapeHtml.js';
+import { sendSms } from '../../shared/sendSms.js';
+import { secrets } from 'base44:runtime';
 
 Deno.serve(async (req) => {
   try {
@@ -93,9 +95,33 @@ Deno.serve(async (req) => {
       from_name: "JTAP Kitchen",
     });
 
+    // Optional text — only for a guest who opted in to texts on this
+    // reservation and left a number. sendSms skips anyone who replied STOP.
+    let texted = false;
+    if (reservation.sms_opt_in && reservation.phone) {
+      const accountSid = secrets.get('TWILIO_ACCOUNT_SID');
+      const authToken = secrets.get('TWILIO_AUTH_TOKEN');
+      const fromNumber = secrets.get('TWILIO_FROM_NUMBER');
+      if (accountSid && authToken && fromNumber) {
+        const firstName = String(reservation.guest_name || '').split(' ')[0] || 'there';
+        try {
+          const smsRes = await sendSms({
+            to: reservation.phone,
+            body: `JTAP Kitchen: Thanks for dining with us, ${firstName}! How was your visit? Leave a quick review: ${reviewLink} Questions? Call 901-213-8085. Reply STOP to opt out.`,
+            accountSid, authToken, fromNumber, base44,
+          });
+          texted = !smsRes?.opted_out;
+        } catch (smsErr) {
+          // The email already went out; a text failure must not fail the run.
+          console.error('Review request SMS failed:', smsErr.message);
+        }
+      }
+    }
+
     return Response.json({
       status: "success",
-      message: `Review invitation sent to ${reservation.email}`,
+      message: `Review invitation sent to ${reservation.email}${texted ? ' and by text' : ''}`,
+      texted,
     });
   } catch (error) {
     console.error("Error in sendReviewInvitation:", error);
