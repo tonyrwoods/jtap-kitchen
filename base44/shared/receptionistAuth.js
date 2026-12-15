@@ -79,11 +79,22 @@ export function unauthorized(req) {
   } catch {
     // header inspection is best-effort only
   }
+  const provided = providedKey(req);
+  let expectedLength = 0;
+  try {
+    expectedLength = String(secrets.get("RECEPTIONIST_API_KEY") || "").trim().length;
+  } catch {
+    expectedLength = 0;
+  }
   return Response.json({
     error: "Unauthorized",
     rejected_by: "receptionistAuth (inside the function)",
     ...authDiagnostics(),
     key_headers_received: received,
-    hint: "The key must match this app's RECEPTIONIST_API_KEY secret exactly, with no extra characters.",
+    key_received: Boolean(provided),
+    // Only whether the two are the same length — never the value or its length.
+    // A length mismatch means one side has extra or missing characters.
+    same_length: provided ? provided.length === expectedLength : null,
+    hint: "No key header listed means it never arrived. same_length:false means one side carries extra or missing characters (a trailing newline or a shortened paste). same_length:true means the two values simply differ.",
   }, { status: 401 });
 }
