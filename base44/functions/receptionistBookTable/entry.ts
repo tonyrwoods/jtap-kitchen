@@ -91,7 +91,13 @@ export default async function (req) {
       }, { status: 409 });
     }
 
-    const smsOptIn = body.sms_opt_in === true;
+    // A guest agrees out loud on the call, so the voice agent may forward the
+    // answer as "yes"/"true" rather than a real boolean. Anything short of a
+    // clear yes leaves it false — no text without consent.
+    const rawOptIn = typeof body.sms_opt_in === 'string'
+      ? body.sms_opt_in.trim().toLowerCase()
+      : body.sms_opt_in;
+    const smsOptIn = [true, 'true', 'yes', 'y', '1'].includes(rawOptIn);
     const reservation = await base44.asServiceRole.entities.Reservation.create({
       guest_name,
       email,
@@ -119,6 +125,9 @@ export default async function (req) {
       party_size: partySize,
       sms_opt_in: smsOptIn,
       confirmation_email: 'A confirmation email is sent automatically.',
+      confirmation_sms: smsOptIn && phone
+        ? 'A confirmation text is sent to the guest now, and a reminder text the day before.'
+        : 'No text will be sent because the guest did not opt in. Do not promise texts.',
     });
   } catch (error) {
     console.error('receptionistBookTable error:', error);
