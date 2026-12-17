@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { base44 } from "@/api/base44Client";
 import compressImage from "@/lib/compressImage";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, CalendarDays, Clock, Users, Ticket, Star, Upload, X } from "lucide-react";
+import { Plus, Pencil, Trash2, Copy, CalendarDays, Clock, Users, Ticket, Star, Upload, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const EVENT_TYPES = [
@@ -205,6 +205,33 @@ export default function EventsTab() {
     setShowForm(true);
   };
 
+  // Copies the event into a fresh, unpublished draft so it can be adjusted
+  // (new date, capacity, price) before going live on the website.
+  const handleDuplicate = async (ev) => {
+    try {
+      const created = await base44.entities.Event.create({
+        title: `${ev.title} (Copy)`,
+        description: ev.description || "",
+        event_type: ev.event_type,
+        date: ev.date,
+        time: ev.time,
+        duration_minutes: Number(ev.duration_minutes) || 120,
+        image_url: ev.image_url || "",
+        price_per_guest: Number(ev.price_per_guest) || 0,
+        max_capacity: Number(ev.max_capacity) || 0,
+        spots_available: Number(ev.max_capacity) || 0,
+        menu_details: ev.menu_details || "",
+        featured: false,
+        is_published: false,
+      });
+      toast.success("Event duplicated — review the copy and publish it when ready");
+      await load();
+      startEdit(created);
+    } catch (err) {
+      toast.error("Failed to duplicate: " + (err.message || "unknown error"));
+    }
+  };
+
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
   const formatDate = (d) => d ? new Date(d + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
 
@@ -282,6 +309,9 @@ export default function EventsTab() {
                   <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border">
                     <button onClick={() => startEdit(ev)} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-border rounded-lg font-body text-xs font-medium hover:bg-muted transition-colors">
                       <Pencil className="w-3 h-3" /> Edit
+                    </button>
+                    <button onClick={() => handleDuplicate(ev)} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-border rounded-lg font-body text-xs font-medium hover:bg-muted transition-colors">
+                      <Copy className="w-3 h-3" /> Duplicate
                     </button>
                     <button onClick={() => handleDelete(ev)} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-border text-destructive rounded-lg font-body text-xs font-medium hover:bg-destructive/10 transition-colors">
                       <Trash2 className="w-3 h-3" /> Delete
