@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { toast } from "sonner";
-import { Clock, Users, DoorOpen, CalendarDays, PlayCircle, CheckCircle2, Loader2, UtensilsCrossed, User } from "lucide-react";
+import { Clock, Users, DoorOpen, CalendarDays, PlayCircle, CheckCircle2, Loader2, UtensilsCrossed, User, RotateCcw } from "lucide-react";
 import { banquetStatusMeta, formatBanquetDate } from "@/lib/banquetStatus";
 import BanquetPrepLines from "./BanquetPrepLines";
 import BanquetMoneySummary from "./BanquetMoneySummary";
@@ -31,7 +31,7 @@ export default function BanquetEventDetail({ event, onSaved }) {
   const guests = event.guests || {};
   const dietary = Array.isArray(event.dietary_counts) ? event.dietary_counts : [];
   const cues = Array.isArray(event.culinary_cues) ? event.culinary_cues : [];
-  const finished = event.status === "completed";
+  const finished = event.status === "completed" || event.status === "reconciled";
 
   const setService = async (status) => {
     setBusy(true);
@@ -42,7 +42,9 @@ export default function BanquetEventDetail({ event, onSaved }) {
         status,
       });
       if (!res.data?.success) throw new Error(res.data?.error || "Could not update status");
-      toast.success(status === "in_progress" ? "Service started" : "Event completed");
+      toast.success(
+        status === "in_progress" ? (finished ? "Event reopened" : "Service started") : "Event completed"
+      );
       await onSaved?.();
     } catch (err) {
       toast.error(err?.response?.data?.error || err.message || "Could not update status");
@@ -69,14 +71,25 @@ export default function BanquetEventDetail({ event, onSaved }) {
 
           <div className="flex flex-wrap gap-2">
             <PrintBeoButton event={event} />
-            <button
-              onClick={() => setService("in_progress")}
-              disabled={busy || event.status === "in_progress" || finished}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-primary text-primary font-body text-sm font-semibold hover:bg-primary/5 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
-            >
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlayCircle className="w-4 h-4" />}
-              Start service
-            </button>
+            {finished ? (
+              <button
+                onClick={() => setService("in_progress")}
+                disabled={busy}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-primary text-primary font-body text-sm font-semibold hover:bg-primary/5 disabled:opacity-40 transition-colors"
+              >
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
+                Reopen event
+              </button>
+            ) : (
+              <button
+                onClick={() => setService("in_progress")}
+                disabled={busy || event.status === "in_progress"}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-primary text-primary font-body text-sm font-semibold hover:bg-primary/5 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
+              >
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlayCircle className="w-4 h-4" />}
+                Start service
+              </button>
+            )}
             <button
               onClick={() => setService("completed")}
               disabled={busy || finished}
