@@ -78,11 +78,15 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Failed to retrieve account info' }, { status: accountResponse.status });
     }
 
-    // Store linked account
+    // Store every account on the item together with the item's access token, so
+    // balances and transactions can be pulled later. Re-linking the same bank
+    // updates the existing row instead of adding a duplicate.
     const accounts = accountData.accounts || [];
-    if (accounts.length > 0) {
-      const account = accounts[0];
-      await base44.entities.LinkedBankAccount.create({
+    const existing = await base44.entities.LinkedBankAccount.filter({ plaid_item_id: item_id });
+    const byAccountNumber = new Map(existing.map((row) => [row.account_number, row]));
+
+    for (const account of accounts) {
+      const fields = {
         user_email: user.email,
         plaid_item_id: item_id,
         plaid_access_token: access_token,
@@ -92,7 +96,13 @@ Deno.serve(async (req) => {
         account_type: account.type,
         subtype: account.subtype,
         is_active: true,
-      });
+      };
+      const match = byAccountNumber.get(account.mask);
+      if (match) {
+        await base44.entities.LinkedBankAccount.update(match.id, fields);
+      } else {
+        await base44.entities.LinkedBankAccount.create(fields);
+      }
     }
 
     return Response.json({
