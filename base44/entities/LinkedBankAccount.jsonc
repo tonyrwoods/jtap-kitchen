@@ -34,6 +34,18 @@
       "type": "string",
       "title": "Account Subtype"
     },
+    "payment_method_id": {
+      "type": "string",
+      "title": "Linked Payment Method ID (reconciliation ledger)"
+    },
+    "transactions_cursor": {
+      "type": "string",
+      "title": "Plaid Transactions Sync Cursor"
+    },
+    "last_synced_at": {
+      "type": "string",
+      "title": "Last Transaction Sync (ISO)"
+    },
     "is_active": {
       "type": "boolean",
       "title": "Active",

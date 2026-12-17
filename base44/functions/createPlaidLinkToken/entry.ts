@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
         },
         language: 'en',
         country_codes: ['US'],
-        products: ['auth'],
+        products: ['auth', 'transactions'],
       }),
     });
 

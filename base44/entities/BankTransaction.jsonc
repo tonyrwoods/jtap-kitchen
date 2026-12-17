@@ -35,6 +35,10 @@
       "type": "string",
       "title": "Reference / Check #"
     },
+    "plaid_transaction_id": {
+      "type": "string",
+      "title": "Plaid Transaction ID (dedupe key for bank sync)"
+    },
     "matched_to": {
       "type": "string",
       "title": "Matched Record Type",

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { base44 } from "@/api/base44Client";
-import { RefreshCw, Upload, Filter, Zap, Trash2 } from "lucide-react";
+import { RefreshCw, Upload, Filter, Zap, Trash2, Landmark } from "lucide-react";
 import useRobotsNoindex from "@/hooks/useRobotsNoindex";
 import { toast } from "sonner";
 import { autoMatch } from "../components/reconciliation/useAutoMatch";
@@ -27,6 +27,7 @@ export default function ReconciliationCenter() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [accountFilter, setAccountFilter] = useState("All");
   const [autoRunning, setAutoRunning] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [view, setView] = useState("reconciliation");
 
   const loadAll = useCallback(async () => {
@@ -70,6 +71,25 @@ export default function ReconciliationCenter() {
     loadAll();
   };
 
+  // Pull posted transactions from the linked bank accounts into the ledger.
+  const syncFromBank = async () => {
+    setSyncing(true);
+    try {
+      const res = await base44.functions.invoke("syncPlaidTransactions", {});
+      const { imported = 0, updated = 0, accounts = [] } = res.data || {};
+      const failed = accounts.filter((a) => a.error);
+      if (failed.length > 0) {
+        toast.error(`${failed[0].account}: ${failed[0].error}`);
+      }
+      toast.success(`Synced ${imported} new and ${updated} updated transaction(s)`);
+      loadAll();
+    } catch (error) {
+      toast.error(error?.response?.data?.error || "Bank sync failed");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const clearDismissed = async () => {
     const dismissed = transactions.filter(t => t.reconciliation_status === "Dismissed");
     await Promise.all(dismissed.map(t => base44.entities.BankTransaction.delete(t.id)));
@@ -102,6 +122,10 @@ export default function ReconciliationCenter() {
           <button onClick={runAutoMatch} disabled={autoRunning || loading}
             className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-full font-body text-sm font-medium disabled:opacity-50">
             <Zap className="w-4 h-4" /> {autoRunning ? "Running..." : "Run Auto-Match"}
+          </button>
+          <button onClick={syncFromBank} disabled={syncing || loading}
+            className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-full font-body text-sm font-medium hover:opacity-90 disabled:opacity-50">
+            <Landmark className="w-4 h-4" /> {syncing ? "Syncing..." : "Sync from Bank"}
           </button>
           <button onClick={() => setShowImport(true)}
             className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-full font-body text-sm font-medium hover:opacity-90">
