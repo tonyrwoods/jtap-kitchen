@@ -9,6 +9,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.48";
 import { secrets } from "base44:runtime";
 import { depositForPackage } from "../../shared/eventDeposit.js";
+import { generateInquiryToken } from "../../shared/inquiryToken.js";
 
 function resolveAppUrl(req) {
   return (
@@ -85,7 +86,9 @@ export default async function(req) {
     if (inquiry.package) params.set("metadata[package]", inquiry.package);
     params.set("metadata[deposit_amount]", String(deposit));
     if (inquiry.email) params.set("customer_email", inquiry.email);
-    params.set("success_url", `${appUrl}/event-confirmed?id=${inquiryId}`);
+    // Sign the return link so the confirmation page can prove this app sent the guest.
+    const inquiryToken = await generateInquiryToken(inquiryId);
+    params.set("success_url", `${appUrl}/event-confirmed?id=${inquiryId}&t=${inquiryToken}`);
     params.set("cancel_url", `${appUrl}/event-center`);
 
     const stripeRes = await fetch("https://api.stripe.com/v1/checkout/sessions", {

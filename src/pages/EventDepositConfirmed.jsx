@@ -12,16 +12,18 @@ function formatDate(d) {
 export default function EventDepositConfirmed() {
   const [inq, setInq] = useState(null);
   const [loading, setLoading] = useState(true);
-  const id = new URLSearchParams(window.location.search).get("id");
+  const search = new URLSearchParams(window.location.search);
+  const id = search.get("id");
+  const t = search.get("t");
 
   useEffect(() => {
     document.title = "Deposit Confirmed — JTAP Kitchen";
     if (!id) { setLoading(false); return; }
-    base44.functions.invoke("getEventInquiryPublic", { id })
+    base44.functions.invoke("getEventInquiryPublic", { id, t })
       .then((res) => setInq(res.data))
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, t]);
 
   const ref = (inq?.id || id || "").substring(0, 8).toUpperCase();
 

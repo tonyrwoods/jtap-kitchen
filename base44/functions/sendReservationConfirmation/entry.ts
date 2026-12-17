@@ -63,21 +63,18 @@ Deno.serve(async (req) => {
     const entityId = body.entity_id || event.entity_id;
     const force = !!body.force;
 
-    // Two invocation modes:
-    //  1. Workflow/replay — passes entity_id, no user session (reservations
-    //     are created by the public submit function via the service role).
-    //     A one-time flag on the reservation guards re-sends.
+    // Two invocation modes, both admin-only:
+    //  1. Workflow — passes entity_id; the workflow runs as its creator, an admin.
     //  2. Manual admin — passes inline reservation data (no entity_id).
-    //     Requires an admin session.
+    // Requiring an admin on both stops a stranger who learns a reservation id
+    // from emailing that guest. The one-time flag still applies on top.
     if (entityId) {
       if (event.type && event.type !== 'create') return Response.json({ skipped: true });
-      // Force resend is admin-only — stops public callers re-triggering emails.
-      if (force) {
-        let user;
-        try { user = await base44.auth.me(); } catch (_) { user = null; }
-        if (!user || user.role !== 'admin') {
-          return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
-        }
+      let user;
+      try { user = await base44.auth.me(); } catch (_) { user = null; }
+      if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      if (user.role !== 'admin') {
+        return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
       }
       reservation = await base44.asServiceRole.entities.Reservation.get(entityId);
       if (!reservation) return Response.json({ error: 'Reservation not found' }, { status: 404 });

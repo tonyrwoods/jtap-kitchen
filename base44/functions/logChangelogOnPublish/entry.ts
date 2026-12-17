@@ -3,12 +3,18 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 // Auto-logged by the "Log Changelog on Publish" workflow each time the app
 // is published from the builder. Creates a ChangelogEntry with source=Auto.
 //
-// app_publish is a system trigger with no user session, so there is no auth
-// check. A per-day dedupe guard limits the impact of an unauthenticated call
-// to a single low-sensitivity changelog note per day.
+// The publish workflow calls this as its creator, an admin, so an admin session
+// is required. Without it a stranger could forge "app published" entries. The
+// per-day dedupe guard still applies on top.
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
+    let user;
+    try { user = await base44.auth.me(); } catch (_) { user = null; }
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'admin') {
+      return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    }
     const body = await req.json().catch(() => ({}));
     const occurred_at = body.occurred_at || new Date().toISOString();
     const visibility = body.visibility || 'unknown';

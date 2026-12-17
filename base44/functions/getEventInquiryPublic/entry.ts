@@ -1,19 +1,29 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { enforceRateLimit } from '../../shared/rateLimit.js';
+import { verifyInquiryToken } from '../../shared/inquiryToken.js';
 
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    let id;
-    try { id = (await req.json())?.id; } catch {}
-    if (!id) {
+    let payload = {};
+    try { payload = await req.json(); } catch {}
+    let id = payload?.id;
+    let token = payload?.t;
+    if (!id || !token) {
       const url = new URL(req.url);
-      id = url.searchParams.get('id');
+      if (!id) id = url.searchParams.get('id');
+      if (!token) token = url.searchParams.get('t');
     }
     if (!id) return Response.json({ error: 'id is required' }, { status: 400 });
 
     // Public endpoint (backs the post-checkout deposit-confirmed page, which must
-    // be reachable without login) — the inquiry id acts as the capability token.
+    // be reachable without login), so the link itself has to prove it came from
+    // this app: the id alone no longer unlocks the inquiry. Reject anything
+    // unsigned before doing any work.
+    if (!(await verifyInquiryToken(id, token))) {
+      return Response.json({ error: 'This confirmation link is not valid.' }, { status: 403 });
+    }
+
     // Rate-limit by id to blunt enumeration/abuse.
     const rl = await enforceRateLimit(req, base44, 'getEventInquiryPublic', id, 30, 600000);
     if (rl) return rl;

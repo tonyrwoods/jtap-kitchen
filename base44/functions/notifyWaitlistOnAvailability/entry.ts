@@ -24,6 +24,15 @@ function todayInChicago() {
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
+    // The cancellation workflow calls this as its creator, an admin. Requiring
+    // an admin stops a stranger who learns a reservation id from texting and
+    // emailing a waiting guest. The one-time flag still applies on top.
+    let user;
+    try { user = await base44.auth.me(); } catch (_) { user = null; }
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'admin') {
+      return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    }
     const body = await req.json().catch(() => ({}));
     const { reservation_id } = body;
     if (!reservation_id) {
