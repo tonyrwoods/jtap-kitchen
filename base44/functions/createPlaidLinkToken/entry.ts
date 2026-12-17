@@ -8,6 +8,11 @@ Deno.serve(async (req) => {
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Bank linking belongs to the admin reconciliation surface: a regular app
+    // account must not be able to start a Plaid Link session against our credentials.
+    if (user.role !== 'admin') {
+      return Response.json({ error: 'Administrator access is required to link bank accounts.' }, { status: 403 });
+    }
 
     const clientId = Deno.env.get('PLAID_CLIENT_ID');
     const secret = Deno.env.get('PLAID_SECRET');

@@ -8,6 +8,11 @@ Deno.serve(async (req) => {
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // This stores a Plaid access token for the bank feed used by admin
+    // reconciliation, so only an administrator may complete the exchange.
+    if (user.role !== 'admin') {
+      return Response.json({ error: 'Administrator access is required to link bank accounts.' }, { status: 403 });
+    }
 
     const { publicToken } = await req.json();
 
