@@ -1,0 +1,60 @@
+<mjml>
+  <mj-head>
+    <mj-title>Update on your support ticket {{ticket_number}}</mj-title>
+    <mj-preview>Ticket {{ticket_number}}: {{subject}}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Inter, Helvetica, Arial, sans-serif" />
+      <mj-section background-color="#fdfcfc" padding="0 36px" />
+      <mj-column padding="0" />
+      <mj-text color="#1c1a17" font-size="15px" line-height="1.6" padding="0" />
+      <mj-button background-color="#c48931" color="#000000" border-radius="24px" font-size="15px" font-weight="700" inner-padding="14px 28px" padding="0" align="left" />
+      <mj-image padding="0" />
+      <mj-divider border-color="#e5e0dc" border-width="1px" padding="0" />
+      <mj-class name="h" font-family="'Playfair Display', Georgia, 'Times New Roman', Times, serif" font-weight="700" />
+      <mj-class name="label" font-size="11px" letter-spacing="2px" text-transform="uppercase" font-weight="700" color="#c48931" />
+      <mj-class name="muted" color="#78736d" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f9f7f6" width="600px">
+    <mj-wrapper padding="28px 12px" background-color="#f9f7f6">
+      <mj-section background-color="#c48931" padding="24px 36px" border-radius="24px 24px 0 0">
+        <mj-column>
+          <mj-image src="https://media.base44.com/images/public/69d2426201cd12d6d2a6db95/2f9d59b8a_smJKLOGO_HR.jpg" alt="JTAP Kitchen" width="40px" align="center" padding="0 0 12px" />
+          <mj-text align="center" font-size="12px" letter-spacing="4px" font-weight="700" text-transform="uppercase" color="#000000">JTAP Kitchen</mj-text>
+        </mj-column>
+      </mj-section>
+      <mj-section padding="40px 36px 8px">
+        <mj-column>
+          <mj-text mj-class="h" font-size="26px" line-height="1.25" padding="0 0 16px">There is an update on your support ticket</mj-text>
+          <mj-text mj-class="muted" font-size="16px" line-height="1.7" padding="0 0 8px">Ticket {{ticket_number}} · {{subject}}</mj-text>
+        </mj-column>
+      </mj-section>
+      <mj-section padding="16px 36px 8px">
+        <mj-column>
+          <mj-text font-size="16px" line-height="1.7" padding="0 0 16px">Hi {{first_name}},</mj-text>
+          <mj-text font-size="15px" line-height="1.7" padding="0 0 4px">{{reply_body}}</mj-text>
+        </mj-column>
+      </mj-section>
+      <mj-section padding="16px 36px 8px">
+        <mj-column border-left="3px solid #c48931" padding="2px 0 2px 16px">
+          <mj-text mj-class="label" padding="0 0 6px">Current Status</mj-text>
+          <mj-text mj-class="h" font-size="18px" padding="0 0 14px">{{status_label}}</mj-text>
+          <mj-text mj-class="label" padding="0 0 6px">Resolution Note</mj-text>
+          <mj-text font-size="15px" line-height="1.7">{{resolution_note}}</mj-text>
+        </mj-column>
+      </mj-section>
+      <mj-section padding="24px 36px 40px">
+        <mj-column>
+          <mj-button href="{{portal_url}}">View Your Ticket</mj-button>
+          <mj-text mj-class="muted" font-size="13px" padding="16px 0 0">You can reply to this ticket from the Support Portal at any time.</mj-text>
+        </mj-column>
+      </mj-section>
+      <mj-section background-color="#c48931" padding="26px 36px 30px" border-radius="0 0 24px 24px">
+        <mj-column>
+          <mj-text mj-class="h" align="center" font-size="17px" color="#000000" padding="0 0 8px">JTAP Kitchen</mj-text>
+          <mj-text align="center" font-size="12px" line-height="1.7" color="#000000" padding="0 0 6px">You are receiving this email because you contacted JTAP Kitchen support.</mj-text>
+        </mj-column>
+      </mj-section>
+    </mj-wrapper>
+  </mj-body>
+</mjml>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { HelpCircle, ChevronDown, Mail, Phone, MessageSquare, Database } from "lucide-react";
+import { HelpCircle, ChevronDown, Mail, Phone, MessageSquare, Database, LifeBuoy } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const FAQS = [
@@ -207,6 +207,22 @@ export default function Support() {
                 <p className="font-body text-sm text-muted-foreground">Send us a message</p>
                 <p className="font-body text-xs text-muted-foreground mt-2">
                   Available anytime
+                </p>
+              </div>
+            </div>
+          </a>
+
+          <a
+            href="/support-portal"
+            className="bg-card border border-border rounded-2xl p-6 hover:shadow-lg transition-all"
+          >
+            <div className="flex items-start gap-4">
+              <LifeBuoy className="w-6 h-6 text-primary mt-1 flex-shrink-0" />
+              <div>
+                <h3 className="font-heading font-semibold text-foreground mb-1">Support Portal</h3>
+                <p className="font-body text-sm text-muted-foreground">Report an issue & track status</p>
+                <p className="font-body text-xs text-muted-foreground mt-2">
+                  No account needed
                 </p>
               </div>
             </div>

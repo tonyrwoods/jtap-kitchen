@@ -29,6 +29,7 @@ import ContactUs from './pages/ContactUs';
 import Catering from './pages/Catering';
 import CateringFlyer from './pages/CateringFlyer';
 import Support from './pages/Support';
+import SupportPortal from './pages/SupportPortal';
 import InformationSecurityPolicy from './pages/InformationSecurityPolicy';
 import DataRetentionPolicy from './pages/DataRetentionPolicy';
 import PrivacyPolicy from './pages/PrivacyPolicy';
@@ -83,6 +84,7 @@ const ReconciliationCenter = lazy(() => import('./pages/ReconciliationCenter'));
 const RevenueAnalytics = lazy(() => import('./pages/RevenueAnalytics'));
 const PnlSummary = lazy(() => import('./pages/PnlSummary'));
 const ReservationChat = lazy(() => import('./pages/ReservationChat'));
+const SupportInbox = lazy(() => import('./pages/SupportInbox'));
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -115,6 +117,7 @@ const AuthenticatedApp = () => {
       <Route path="/pitch-deck" element={<PitchDeck />} />
       <Route path="/go" element={<AdLanding />} />
       <Route path="/banquet-guarantee/:token" element={<BanquetGuarantee />} />
+      <Route path="/support-portal" element={<SupportPortal />} />
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/admin" element={<AdminDashboard />} />
@@ -145,6 +148,7 @@ const AuthenticatedApp = () => {
         <Route path="/reconciliation" element={<ReconciliationCenter />} />
         <Route path="/contact" element={<ContactUs />} />
         <Route path="/support" element={<Support />} />
+        <Route path="/support-inbox" element={<SupportInbox />} />
         <Route path="/security-policy" element={<InformationSecurityPolicy />} />
         <Route path="/data-retention-policy" element={<DataRetentionPolicy />} />
 

@@ -2,6 +2,64 @@
   "name": "SupportTicket",
   "type": "object",
   "properties": {
+    "ticket_number": {
+      "type": "string",
+      "title": "Ticket Number"
+    },
+    "access_code": {
+      "type": "string",
+      "title": "Access Code (private lookup code)"
+    },
+    "submitter_name": {
+      "type": "string",
+      "title": "Submitter Name"
+    },
+    "submitter_email": {
+      "type": "string",
+      "title": "Submitter Email"
+    },
+    "company_name": {
+      "type": "string",
+      "title": "Company Name"
+    },
+    "category": {
+      "type": "string",
+      "title": "Category",
+      "enum": [
+        "bug",
+        "billing",
+        "account_access",
+        "how_to",
+        "feature_request",
+        "other"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "blue",
+        "purple",
+        "green",
+        "gray"
+      ],
+      "default": "other"
+    },
+    "priority": {
+      "type": "string",
+      "title": "Priority",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "urgent"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red",
+        "purple"
+      ],
+      "default": "medium"
+    },
     "subject": {
       "type": "string",
       "title": "Subject"
@@ -10,62 +68,95 @@
       "type": "string",
       "title": "Description"
     },
-    "requester_name": {
-      "type": "string",
-      "title": "Requester Name"
-    },
-    "requester_email": {
-      "type": "string",
-      "title": "Requester Email"
-    },
     "status": {
       "type": "string",
       "title": "Status",
       "enum": [
-        "Open",
-        "In Progress",
-        "Resolved",
-        "Closed"
+        "open",
+        "in_progress",
+        "waiting_on_customer",
+        "resolved",
+        "closed"
       ],
-      "default": "Open"
-    },
-    "resolution_notes": {
-      "type": "string",
-      "title": "Resolution Notes"
-    },
-    "priority": {
-      "type": "string",
-      "title": "Priority",
-      "enum": [
-        "Low",
-        "Medium",
-        "High"
+      "enumColors": [
+        "blue",
+        "yellow",
+        "purple",
+        "green",
+        "gray"
       ],
-      "default": "Medium"
+      "default": "open"
+    },
+    "messages": {
+      "type": "array",
+      "title": "Conversation Thread",
+      "items": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "enum": [
+              "customer",
+              "support"
+            ]
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name"
+          },
+          "author_email": {
+            "type": "string",
+            "title": "Author Email"
+          },
+          "body": {
+            "type": "string",
+            "title": "Message"
+          },
+          "at": {
+            "type": "string",
+            "title": "Sent At (ISO)"
+          }
+        }
+      }
+    },
+    "resolution_note": {
+      "type": "string",
+      "title": "Resolution Note"
+    },
+    "resolved_at": {
+      "type": "string",
+      "title": "Resolved At (ISO)"
+    },
+    "resolved_by": {
+      "type": "string",
+      "title": "Resolved By"
+    },
+    "last_activity_at": {
+      "type": "string",
+      "title": "Last Activity At (ISO)"
+    },
+    "source_ip": {
+      "type": "string",
+      "title": "Source IP"
     }
   },
   "required": [
-    "subject",
-    "requester_name",
-    "requester_email"
+    "ticket_number",
+    "submitter_name",
+    "submitter_email",
+    "subject"
   ],
   "rls": {
     "create": {
-      "$or": [
-        {
-          "data.requester_email": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "read": {
       "$or": [
         {
-          "data.requester_email": "{{user.email}}"
+          "data.submitter_email": "{{user.email}}"
         },
         {
           "user_condition": {
@@ -75,16 +166,9 @@
       ]
     },
     "update": {
-      "$or": [
-        {
-          "data.requester_email": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "delete": {
       "user_condition": {

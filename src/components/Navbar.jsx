@@ -24,6 +24,7 @@ const MORE_LINKS = [
   { label: "Reviews", href: "/reviews" },
   { label: "Liquor Menu", href: "/liquor-menu" },
   { label: "Careers", href: "/careers" },
+  { label: "Support Portal", href: "/support-portal" },
   { label: "JTAP Room Society", href: "/tap-room-society" },
   { label: "My Membership", href: "/my-membership" },
   { label: "Founders Wall", href: "/founders" },
