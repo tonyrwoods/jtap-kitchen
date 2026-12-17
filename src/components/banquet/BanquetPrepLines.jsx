@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { toast } from "sonner";
-import { Save, Loader2, ChefHat } from "lucide-react";
+import { Save, Loader2, ChefHat, Send } from "lucide-react";
 
 // Planned vs prepared portions. Prepared quantities are written straight back to
 // the JTAP Ledger through the banquetEvents function, never stored locally.
@@ -9,6 +9,7 @@ export default function BanquetPrepLines({ event, onSaved }) {
   const [qty, setQty] = useState({});
   const [notes, setNotes] = useState({});
   const [saving, setSaving] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const lines = event.lines || [];
 
@@ -29,25 +30,44 @@ export default function BanquetPrepLines({ event, onSaved }) {
   const money = (v) =>
     v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? "—" : `$${Number(v).toFixed(2)}`;
 
+  const savePrep = async () => {
+    const res = await base44.functions.invoke("banquetEvents", {
+      op: "prep",
+      beo_id: event.beo_id,
+      lines: lines.map((l) => ({
+        index: l.index,
+        prepared_qty: qty[l.index] === "" ? null : Number(qty[l.index]),
+        notes: notes[l.index] || "",
+      })),
+    });
+    if (!res.data?.success) throw new Error(res.data?.error || "Could not save prep");
+  };
+
   const save = async () => {
     setSaving(true);
     try {
-      const res = await base44.functions.invoke("banquetEvents", {
-        op: "prep",
-        beo_id: event.beo_id,
-        lines: lines.map((l) => ({
-          index: l.index,
-          prepared_qty: qty[l.index] === "" ? null : Number(qty[l.index]),
-          notes: notes[l.index] || "",
-        })),
-      });
-      if (!res.data?.success) throw new Error(res.data?.error || "Could not save prep");
+      await savePrep();
       toast.success("Prepared quantities saved to the Ledger");
       await onSaved?.();
     } catch (err) {
       toast.error(err?.response?.data?.error || err.message || "Could not save prep");
     }
     setSaving(false);
+  };
+
+  // Saves any prep updates, then emails the client their updated BEO.
+  const saveAndSend = async () => {
+    setSending(true);
+    try {
+      if (lines.length > 0) await savePrep();
+      const sent = await base44.functions.invoke("sendBeoUpdate", { beo_id: event.beo_id });
+      if (!sent.data?.success) throw new Error(sent.data?.error || "Could not email the client");
+      toast.success(`Saved — BEO emailed to ${sent.data.to}`);
+      await onSaved?.();
+    } catch (err) {
+      toast.error(err?.response?.data?.error || err.message || "Could not save and send");
+    }
+    setSending(false);
   };
 
   return (
@@ -125,14 +145,25 @@ export default function BanquetPrepLines({ event, onSaved }) {
           <span className="text-muted-foreground">Order F&amp;B total</span>{" "}
           <span className="font-heading text-base font-bold">${linesTotal.toFixed(2)}</span>
         </p>
-        <button
-          onClick={save}
-          disabled={saving || lines.length === 0}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity"
-        >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          {saving ? "Saving…" : "Save prep to Ledger"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={save}
+            disabled={saving || sending || lines.length === 0}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-primary text-primary font-body text-sm font-semibold hover:bg-primary/5 disabled:opacity-50 transition-colors"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {saving ? "Saving…" : "Save prep to Ledger"}
+          </button>
+          <button
+            onClick={saveAndSend}
+            disabled={saving || sending}
+            title="Saves your updates and emails the client their updated BEO"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity"
+          >
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            {sending ? "Sending…" : "Save and Send"}
+          </button>
+        </div>
       </div>
     </section>
   );
