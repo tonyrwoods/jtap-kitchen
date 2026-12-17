@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { plaidBaseUrl, plaidCredentials } from '../../shared/plaid.js';
 
 Deno.serve(async (req) => {
   try {
@@ -20,11 +21,21 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing publicToken' }, { status: 400 });
     }
 
-    const clientId = Deno.env.get('PLAID_CLIENT_ID');
-    const secret = Deno.env.get('PLAID_SECRET');
-    const env = Deno.env.get('PLAID_ENV') || 'sandbox';
+    const { clientId, secret, configured } = plaidCredentials();
+    if (!configured) {
+      console.error('exchangePlaidToken: PLAID_CLIENT_ID / PLAID_SECRET not configured');
+      return Response.json({ error: 'Bank linking is not configured.' }, { status: 500 });
+    }
 
-    const plaidUrl = `https://${env}.plaid.com/item/public_token/exchange`;
+    let baseUrl;
+    try {
+      baseUrl = plaidBaseUrl();
+    } catch (urlError) {
+      console.error('exchangePlaidToken: unusable PLAID_ENV —', urlError.message);
+      return Response.json({ error: urlError.message }, { status: 500 });
+    }
+
+    const plaidUrl = `${baseUrl}/item/public_token/exchange`;
 
     // Exchange public token for access token
     const response = await fetch(plaidUrl, {
@@ -48,7 +59,7 @@ Deno.serve(async (req) => {
     const { access_token, item_id } = data;
 
     // Get account info
-    const accountUrl = `https://${env}.plaid.com/auth/get`;
+    const accountUrl = `${baseUrl}/auth/get`;
     const accountResponse = await fetch(accountUrl, {
       method: 'POST',
       headers: {

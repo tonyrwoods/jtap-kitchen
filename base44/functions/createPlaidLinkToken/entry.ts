@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { plaidBaseUrl, plaidCredentials } from '../../shared/plaid.js';
 
 Deno.serve(async (req) => {
   try {
@@ -14,11 +15,19 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Administrator access is required to link bank accounts.' }, { status: 403 });
     }
 
-    const clientId = Deno.env.get('PLAID_CLIENT_ID');
-    const secret = Deno.env.get('PLAID_SECRET');
-    const env = Deno.env.get('PLAID_ENV') || 'sandbox';
+    const { clientId, secret, configured } = plaidCredentials();
+    if (!configured) {
+      console.error('createPlaidLinkToken: PLAID_CLIENT_ID / PLAID_SECRET not configured');
+      return Response.json({ error: 'Bank linking is not configured.' }, { status: 500 });
+    }
 
-    const plaidUrl = `https://${env}.plaid.com/link/token/create`;
+    let plaidUrl;
+    try {
+      plaidUrl = `${plaidBaseUrl()}/link/token/create`;
+    } catch (urlError) {
+      console.error('createPlaidLinkToken: unusable PLAID_ENV —', urlError.message);
+      return Response.json({ error: urlError.message }, { status: 500 });
+    }
 
     const response = await fetch(plaidUrl, {
       method: 'POST',
@@ -32,7 +41,6 @@ Deno.serve(async (req) => {
         user: {
           client_user_id: user.id,
         },
-        client_exposed_id: user.id,
         language: 'en',
         country_codes: ['US'],
         products: ['auth'],
@@ -42,6 +50,11 @@ Deno.serve(async (req) => {
     const data = await response.json();
 
     if (!response.ok) {
+      console.error('createPlaidLinkToken: Plaid rejected the request', {
+        status: response.status,
+        code: data.error_code,
+        message: data.error_message,
+      });
       return Response.json({ error: data.error_message || 'Failed to create link token' }, { status: response.status });
     }
 
