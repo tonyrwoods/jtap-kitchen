@@ -200,6 +200,30 @@
   }
 }
 
+/* Banquet Event Order sheet: hidden on screen, printed alone from the print dialog */
+.beo-print-sheet {
+  display: none;
+}
+
+@media print {
+  body.beo-printing #root {
+    display: none !important;
+  }
+
+  body.beo-printing .beo-print-sheet {
+    display: block !important;
+    page: beo;
+    background: #fff;
+    color: #000;
+  }
+}
+
+/* Named page so only the BEO sheet prints letter-size with half-inch margins */
+@page beo {
+  size: letter;
+  margin: 0.5in;
+}
+
 /* Respect prefers-reduced-motion: disable animations and transitions for accessibility */
 @media (prefers-reduced-motion: reduce) {
   *,

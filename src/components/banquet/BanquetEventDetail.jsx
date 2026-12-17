@@ -5,6 +5,7 @@ import { Clock, Users, DoorOpen, CalendarDays, PlayCircle, CheckCircle2, Loader2
 import { banquetStatusMeta, formatBanquetDate } from "@/lib/banquetStatus";
 import BanquetPrepLines from "./BanquetPrepLines";
 import BanquetMoneySummary from "./BanquetMoneySummary";
+import PrintBeoButton from "./PrintBeoButton";
 
 const dietaryLabel = (d) =>
   typeof d === "string" ? d : d.label || d.diet || d.name || d.type || d.dietary || "Dietary";
@@ -67,6 +68,7 @@ export default function BanquetEventDetail({ event, onSaved }) {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <PrintBeoButton event={event} />
             <button
               onClick={() => setService("in_progress")}
               disabled={busy || event.status === "in_progress" || finished}
