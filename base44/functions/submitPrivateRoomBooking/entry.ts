@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { notifyAdmins } from '../../shared/notifyAdmins.js';
+import { enforceRateLimit } from '../../shared/rateLimit.js';
 
 // Member private-room booking endpoint. PrivateRoomRental's create RLS is open
 // (`{}`) to any logged-in user, and the old client flow passed status,
@@ -29,6 +30,11 @@ export default async function (req) {
     base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Sign in required.' }, { status: 401 });
+
+    // Cap per member so one account can't flood the inquiry list (and the
+    // admin notifications that follow it).
+    const rl = await enforceRateLimit(req, base44, 'private-room-booking', user.email, 5, 86400000);
+    if (rl) return rl;
 
     const body = await req.json();
     const { event_date, start_time, end_time, event_type, guest_count, special_requests, av_needed, floral_needed, use_free_rental } = body;
