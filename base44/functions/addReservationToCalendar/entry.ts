@@ -1,26 +1,11 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { formatDateLabel, formatTimeLabel, parseTimeMinutes, toCalendarDateTime } from '../../shared/calendarEventFormat.js';
 
 // Creates a Google Calendar event on the connected calendar when a Reservation
-// becomes Confirmed (admin confirm or guest RSVP confirm). Triggered by the
-// "Add Confirmed Reservation to Google Calendar" workflow on Reservation
-// create/update. Idempotent: skips once calendar_event_id is set. Mirrors
-// addRsvpToCalendar but for the Reservation entity.
-
-function parseMin(time) {
-  if (!time) return null;
-  const s = String(time).trim().toUpperCase();
-  const m12 = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
-  if (m12) {
-    let h = parseInt(m12[1], 10);
-    if (m12[3] === 'PM' && h !== 12) h += 12;
-    if (m12[3] === 'AM' && h === 12) h = 0;
-    return h * 60 + parseInt(m12[2], 10);
-  }
-  const m24 = s.match(/^(\d{1,2}):(\d{2})$/);
-  if (m24) return parseInt(m24[1], 10) * 60 + parseInt(m24[2], 10);
-  return null;
-}
-const pad = (n) => String(n).padStart(2, '0');
+// becomes Confirmed (admin confirm or guest RSVP confirm), and keeps that event
+// in step with the reservation afterwards (date, time, party size, notes).
+// Triggered by the "Add Confirmed Reservation to Google Calendar" workflow on
+// Reservation create/update. Mirrors addRsvpToCalendar but for Reservation.
 
 export default async function (req) {
   try {
@@ -53,27 +38,19 @@ export default async function (req) {
     if (reservation.status !== 'Confirmed') {
       return Response.json({ skipped: 'Reservation not confirmed' });
     }
-    if (reservation.calendar_event_id) {
-      return Response.json({ skipped: 'Calendar event already exists' });
-    }
     if (!reservation.date) {
       return Response.json({ skipped: 'Reservation has no date' });
     }
 
-    const startMin = parseMin(reservation.time);
-    const startTime = startMin !== null ? `${pad(Math.floor(startMin / 60))}:${pad(startMin % 60)}:00` : '18:00:00';
-    const endMin = startMin !== null ? startMin + 90 : null;
-    const endTime = endMin !== null ? `${pad(Math.floor(endMin / 60))}:${pad(endMin % 60)}:00` : '20:00:00';
-    const startDateTime = `${reservation.date}T${startTime}`;
-    const endDateTime = `${reservation.date}T${endTime}`;
+    const startMin = parseTimeMinutes(reservation.time);
+    const start = startMin !== null ? startMin : 18 * 60;
+    const end = startMin !== null ? startMin + 90 : 20 * 60;
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googlecalendar');
 
-    const dateLabel = new Date(`${reservation.date}T12:00:00Z`).toLocaleDateString('en-US', {
-      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
-    });
     const descLines = [
-      `Date: ${dateLabel}`,
+      `Date: ${formatDateLabel(reservation.date)}`,
+      `Time: ${formatTimeLabel(reservation.time)}`,
       `Guest: ${reservation.guest_name || ''}`,
       `Email: ${reservation.email || ''}`,
       `Party Size: ${reservation.party_size || 1}`,
@@ -81,20 +58,32 @@ export default async function (req) {
     if (reservation.phone) descLines.push(`Phone: ${reservation.phone}`);
     if (reservation.special_requests) descLines.push(`Notes: ${reservation.special_requests}`);
 
-    const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        summary: `Reservation — ${reservation.guest_name || 'Guest'} (Party of ${reservation.party_size || 1})`,
-        location: 'JTAP Kitchen — Memphis, TN',
-        description: descLines.join('\n'),
-        start: { dateTime: startDateTime, timeZone: 'America/Chicago' },
-        end: { dateTime: endDateTime, timeZone: 'America/Chicago' },
-      }),
-    });
+    const eventBody = {
+      summary: `Reservation — ${reservation.guest_name || 'Guest'} (Party of ${reservation.party_size || 1})`,
+      location: 'JTAP Kitchen — Memphis, TN',
+      description: descLines.join('\n'),
+      start: { dateTime: toCalendarDateTime(reservation.date, start), timeZone: 'America/Chicago' },
+      end: { dateTime: toCalendarDateTime(reservation.date, end), timeZone: 'America/Chicago' },
+    };
+
+    const CAL_URL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+    const headers = {
+      'Authorization': `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    };
+
+    // An existing calendar event is updated in place, so a change to the date,
+    // time, party size or notes moves the same calendar entry.
+    let existingId = reservation.calendar_event_id || null;
+    let response = await fetch(
+      existingId ? `${CAL_URL}/${encodeURIComponent(existingId)}` : CAL_URL,
+      { method: existingId ? 'PATCH' : 'POST', headers, body: JSON.stringify(eventBody) },
+    );
+    if (existingId && (response.status === 404 || response.status === 410)) {
+      // The calendar event was deleted by hand — put it back and store the new id.
+      existingId = null;
+      response = await fetch(CAL_URL, { method: 'POST', headers, body: JSON.stringify(eventBody) });
+    }
 
     const eventData = await response.json();
     if (!response.ok) {
@@ -102,11 +91,13 @@ export default async function (req) {
       return Response.json({ error: 'Google Calendar API error', details: eventData }, { status: 502 });
     }
 
-    await base44.asServiceRole.entities.Reservation.update(reservation.id, {
-      calendar_event_id: eventData.id,
-    });
+    if (!existingId) {
+      await base44.asServiceRole.entities.Reservation.update(reservation.id, {
+        calendar_event_id: eventData.id,
+      });
+    }
 
-    return Response.json({ success: true, calendar_event_id: eventData.id });
+    return Response.json({ success: true, calendar_event_id: eventData.id, updated: Boolean(existingId) });
   } catch (error) {
     console.error('addReservationToCalendar error:', error);
     return Response.json({ error: error.message }, { status: 500 });

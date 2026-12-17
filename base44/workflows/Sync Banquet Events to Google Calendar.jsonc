@@ -1,0 +1,45 @@
+{
+  "description": "Keeps JTAP Ledger banquet (BEO) events on Google Calendar, with the date and time at the top of each event's details.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 6 * * *",
+      "one_time_date": null,
+      "timezone": "America/Chicago",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "sync_banquet_events_to_google_calendar",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_banquet_events": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncBanquetEventsToCalendar",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Sync banquet events to Google Calendar",
+            "description": "Creates or updates the calendar entry for each BEO"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Sync Banquet Events to Google Calendar"
+}

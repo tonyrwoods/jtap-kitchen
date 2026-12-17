@@ -1,8 +1,8 @@
 {
   "name": "Add Confirmed Reservation to Google Calendar",
-  "description": "When a Reservation becomes Confirmed (admin confirm or guest RSVP) and has no calendar event yet, create a Google Calendar event via addReservationToCalendar. Idempotent \u2014 skips once calendar_event_id is set.",
+  "description": "Keeps a Confirmed Reservation's Google Calendar event in step: addReservationToCalendar creates the event the first time and updates it when the date, time, party size or notes change.",
   "trigger": {
-    "condition": "${ ((.trigger.data.status == \"Confirmed\") and (.trigger.data.calendar_event_id == null or .trigger.data.calendar_event_id == \"\" or .trigger.data.calendar_event_id == [] or .trigger.data.calendar_event_id == {})) }",
+    "condition": "${ .trigger.data.status == \"Confirmed\" }",
     "config": {
       "trigger_type": "entity",
       "events": [
