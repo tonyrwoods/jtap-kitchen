@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { enforceRateLimit } from '../../shared/rateLimit.js';
+import { enforceRateLimit, getClientIp } from '../../shared/rateLimit.js';
 import { sendTransactionalEmail } from '../../shared/sendTransactionalEmail.js';
 import { secrets } from 'base44:runtime';
 
@@ -39,10 +39,23 @@ export default async function(req) {
     const limited = await enforceRateLimit(req, base44, 'subscribeNewsletter', String(email).toLowerCase(), 3, 86400000);
     if (limited) return limited;
 
+    // Cap per visitor as well: the per-address cap alone lets one caller add
+    // many different addresses from the same place.
+    const perVisitor = await enforceRateLimit(req, base44, 'subscribeNewsletter-visitor', getClientIp(req), 10, 86400000);
+    if (perVisitor) return perVisitor;
+
+    // Already on the list: don't create a duplicate row or send a second welcome.
+    const normalizedEmail = String(email).trim();
+    const existing = await base44.asServiceRole.entities.Subscriber.filter({ email: normalizedEmail });
+    const rows = Array.isArray(existing) ? existing : (existing?.items || []);
+    if (rows.some((s) => String(s.email || '').toLowerCase() === normalizedEmail.toLowerCase())) {
+      return Response.json({ success: true, already_subscribed: true });
+    }
+
     // Force is_active=true — public submitters cannot self-deactivate or spoof source.
     await base44.asServiceRole.entities.Subscriber.create({
       name: String(name || '').replace(/[<>]/g, '').replace(/[\r\n]+/g, ' ').trim().slice(0, 120) || null,
-      email: String(email).trim(),
+      email: normalizedEmail,
       source: source || 'footer',
       is_active: true,
     });

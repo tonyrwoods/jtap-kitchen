@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { enforceRateLimit } from '../../shared/rateLimit.js';
+import { enforceRateLimit, getClientIp } from '../../shared/rateLimit.js';
 
 // Complementary Items Suggester — AI pairing engine that suggests specific
 // sides, desserts, and drinks from the live menu to complement what a guest is
@@ -10,8 +10,9 @@ import { enforceRateLimit } from '../../shared/rateLimit.js';
 Deno.serve(async (req) => {
   const base44 = createClientFromRequest(req);
   // Public by design (guests at checkout), but each call spends a paid AI
-  // request, so it is throttled per IP like the other public endpoints.
-  const limited = await enforceRateLimit(req, base44, 'suggestComplementaryItems', null, 0, 0);
+  // request, so it is capped per visitor per day on top of the shared
+  // 20-per-minute flood guard.
+  const limited = await enforceRateLimit(req, base44, 'suggestComplementaryItems', getClientIp(req), 60, 86400000);
   if (limited) return limited;
   let body = {};
   try { body = await req.json(); } catch {}

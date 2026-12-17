@@ -10,6 +10,7 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.48";
 import { secrets } from "base44:runtime";
 import { depositForPackage } from "../../shared/eventDeposit.js";
 import { generateInquiryToken } from "../../shared/inquiryToken.js";
+import { enforceRateLimit } from "../../shared/rateLimit.js";
 
 function resolveAppUrl(req) {
   return (
@@ -42,6 +43,11 @@ export default async function(req) {
     if (!inquiryId) {
       return Response.json({ error: "Missing inquiry id" }, { status: 400 });
     }
+
+    // Throttle per inquiry so the endpoint can't be used to mass-create
+    // Stripe sessions.
+    const rl = await enforceRateLimit(req, base44, 'event-deposit-checkout', inquiryId, 5, 600000);
+    if (rl) return rl;
 
     const inquiry = await base44.asServiceRole.entities.EventCenterInquiry.get(inquiryId);
     if (!inquiry) {

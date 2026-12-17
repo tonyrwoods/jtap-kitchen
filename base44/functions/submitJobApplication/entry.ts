@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { enforceRateLimit } from '../../shared/rateLimit.js';
+import { enforceRateLimit, getClientIp } from '../../shared/rateLimit.js';
 import { secrets } from 'base44:runtime';
 
 // Only accept submissions that originate from this app's own domain.
@@ -40,6 +40,11 @@ export default async function(req) {
 
     const limited = await enforceRateLimit(req, base44, 'submitJobApplication', String(email).toLowerCase(), 2, 86400000);
     if (limited) return limited;
+
+    // Cap per visitor as well: the per-address cap alone lets one caller file
+    // many applications from different addresses.
+    const perVisitor = await enforceRateLimit(req, base44, 'submitJobApplication-visitor', getClientIp(req), 5, 86400000);
+    if (perVisitor) return perVisitor;
 
     // Force server-controlled fields (status + all admin/interview tracking).
     const application = await base44.asServiceRole.entities.JobApplication.create({
