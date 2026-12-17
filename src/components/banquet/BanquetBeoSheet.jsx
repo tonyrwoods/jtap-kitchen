@@ -279,6 +279,10 @@ export default function BanquetBeoSheet({ event }) {
         </section>
       )}
 
+      <p className="mt-6 text-[10px] text-neutral-600 leading-relaxed">
+        An 18% gratuity will be charged on all restaurant orders for all events.
+      </p>
+
       <footer className="mt-8 pt-2 border-t border-neutral-300 flex justify-between text-[9px] uppercase tracking-[0.16em] text-neutral-500">
         <span>JTAP Kitchen · Banquet Event Order</span>
         <span>Printed {new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>

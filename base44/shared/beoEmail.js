@@ -143,6 +143,7 @@ export function buildBeoUpdateEmail(beo) {
     }
     ${linesHtml}
     ${moneyHtml}
+    <p style="margin:16px 0 0;font-size:13px;line-height:1.7;color:#78736d">An 18% gratuity will be charged on all restaurant orders for all events.</p>
     <p style="margin:22px 0 0">If anything looks different from what you expected, reply to this email or call us at 901-213-8085 and we will update your order.</p>
     <p style="margin:20px 0 0;color:#78736d;font-size:13px">— The JTAP Kitchen Events Team<br/>info@jtapkitchen.com | 901-213-8085</p>
   </div>
