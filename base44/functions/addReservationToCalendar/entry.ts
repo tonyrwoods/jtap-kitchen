@@ -69,7 +69,11 @@ export default async function (req) {
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googlecalendar');
 
+    const dateLabel = new Date(`${reservation.date}T12:00:00Z`).toLocaleDateString('en-US', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
+    });
     const descLines = [
+      `Date: ${dateLabel}`,
       `Guest: ${reservation.guest_name || ''}`,
       `Email: ${reservation.email || ''}`,
       `Party Size: ${reservation.party_size || 1}`,
