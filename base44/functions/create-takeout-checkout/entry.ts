@@ -8,6 +8,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import { secrets } from "base44:runtime";
 import { createStripeCheckoutSession } from "../../shared/stripeCheckout.js";
+import { enforceRateLimit, getClientIp } from "../../shared/rateLimit.js";
 
 function resolveAppUrl(req: Request): string {
   return (
@@ -39,6 +40,10 @@ export default async function(req: Request) {
     if (!orderId) {
       return Response.json({ error: "Missing order id" }, { status: 400 });
     }
+
+    // Throttle per visitor so the endpoint can't be used to mass-create Stripe sessions.
+    const rl = await enforceRateLimit(req, base44, 'takeout-checkout', getClientIp(req), 10, 600000);
+    if (rl) return rl;
 
     const order = await base44.asServiceRole.entities.Order.get(orderId);
     if (!order) {

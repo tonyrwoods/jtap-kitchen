@@ -9,6 +9,7 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import { secrets } from "base44:runtime";
 import { verifyTableBillToken } from "../../shared/tableBillToken.js";
 import { createStripeCheckoutSession } from "../../shared/stripeCheckout.js";
+import { enforceRateLimit, getClientIp } from "../../shared/rateLimit.js";
 
 function resolveAppUrl(req: Request): string {
   return (
@@ -49,6 +50,10 @@ export default async function(req: Request) {
     if (!validToken) {
       return Response.json({ error: "Invalid or missing table token. Please scan the QR code on your table." }, { status: 403 });
     }
+
+    // Throttle per visitor so the endpoint can't be used to mass-create Stripe sessions.
+    const rl = await enforceRateLimit(req, base44, 'table-payment-checkout', getClientIp(req), 10, 600000);
+    if (rl) return rl;
 
     // Fetch all unpaid orders at this table
     const page = await base44.asServiceRole.entities.Order.filter(

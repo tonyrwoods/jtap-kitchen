@@ -7,6 +7,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import { secrets } from "base44:runtime";
 import { createStripeCheckoutSession } from "../../shared/stripeCheckout.js";
+import { enforceRateLimit, getClientIp } from "../../shared/rateLimit.js";
 
 function resolveAppUrl(req: Request): string {
   return req.headers.get("x-base44-app-url") || Deno.env.get("APP_URL") || "";
@@ -34,6 +35,10 @@ export default async function(req: Request) {
     if (!reservationId) {
       return Response.json({ error: "Missing reservation id" }, { status: 400 });
     }
+
+    // Throttle per visitor so the endpoint can't be used to mass-create Stripe sessions.
+    const rl = await enforceRateLimit(req, base44, 'event-ticket-checkout', getClientIp(req), 10, 600000);
+    if (rl) return rl;
 
     const reservation = await base44.asServiceRole.entities.Reservation.get(reservationId);
     if (!reservation) {

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { sendTransactionalEmail } from '../../shared/sendTransactionalEmail.js';
+import { enforceRateLimit } from '../../shared/rateLimit.js';
 
 // Canonical reward catalog — the frontend sends only `rewardPoints`; the
 // server resolves the full reward from this list so a client can't redeem a
@@ -18,6 +19,10 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    // Cap redemptions per member per day so a single account can't loop them.
+    const rl = await enforceRateLimit(req, base44, 'redeemLoyaltyPoints', user.id, 10, 86400000);
+    if (rl) return rl;
 
     const { rewardPoints } = await req.json();
     const reward = REWARDS.find((r) => r.points === Number(rewardPoints));
