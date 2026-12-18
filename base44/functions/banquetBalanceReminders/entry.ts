@@ -66,6 +66,9 @@ export default async function (req: Request): Promise<Response> {
 
       const found = await base44.asServiceRole.entities.BanquetPayment.filter({ beo_id: beo.beo_id }, { limit: 1 });
       const record = (found.items || found || [])[0] || null;
+      // Never chase a client who has already paid in full here, even if the
+      // Ledger's balance has not caught up yet.
+      if (record?.deposit_status === 'Paid') continue;
       const already = Array.isArray(record?.reminders_sent) ? record.reminders_sent : [];
 
       const due = [];
