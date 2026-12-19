@@ -217,6 +217,11 @@
     "delivery_error": {
       "type": "string",
       "title": "Delivery Error Message"
+    },
+    "description": {
+      "type": "string",
+      "title": "Description",
+      "maxLength": 1000
     }
   },
   "required": [

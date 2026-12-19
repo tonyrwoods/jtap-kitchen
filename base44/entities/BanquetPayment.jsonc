@@ -206,6 +206,11 @@
     "last_reminder_at": {
       "type": "string",
       "title": "Last Balance Reminder At (ISO)"
+    },
+    "description": {
+      "type": "string",
+      "title": "Description",
+      "maxLength": 1000
     }
   },
   "required": [

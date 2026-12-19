@@ -240,6 +240,11 @@
     "notes": {
       "type": "string",
       "title": "Admin Notes"
+    },
+    "description": {
+      "type": "string",
+      "title": "Description",
+      "maxLength": 1000
     }
   },
   "required": [

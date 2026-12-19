@@ -139,6 +139,11 @@
       "title": "Stripe Payment ID",
       "type": "string",
       "description": "The Stripe payment intent that paid this order, so a refund can be traced to the charge."
+    },
+    "description": {
+      "title": "Description",
+      "maxLength": 1000,
+      "type": "string"
     }
   },
   "required": [
