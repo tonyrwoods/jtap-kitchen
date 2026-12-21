@@ -101,9 +101,8 @@ async function postToInstagram(accessToken, imageUrl, caption) {
 }
 
 // JTAP Kitchen Facebook Page — https://www.facebook.com/profile.php?id=61590816114855
-// The connected account exposes this same Page under managed-Page id 1167504153111773
-// (/me/accounts), which is the id used to obtain a Page access token for posting.
-const JTAP_FACEBOOK_PAGE_ID = '1167504153111773';
+// The connected Facebook account must administer this Page for posting to work.
+const JTAP_FACEBOOK_PAGE_ID = '61590816114855';
 
 async function postToFacebook(userAccessToken, imageUrl, message) {
   // Gather every Page the connected account can manage: directly-assigned
@@ -147,10 +146,12 @@ async function postToFacebook(userAccessToken, imageUrl, message) {
     throw new Error('No Facebook Pages are managed by this account (direct or via Business Manager). Reconnect Facebook Pages and ensure the Page is assigned to the account, or select the Business during consent.');
   }
 
-  let page = JTAP_FACEBOOK_PAGE_ID ? pages.get(JTAP_FACEBOOK_PAGE_ID) : null;
+  const page = JTAP_FACEBOOK_PAGE_ID ? pages.get(JTAP_FACEBOOK_PAGE_ID) : null;
   if (!page) {
-    page = pages.values().next().value;
-    console.warn(`Facebook: target page ${JTAP_FACEBOOK_PAGE_ID} not found among ${pages.size} managed page(s); posting to "${page.name}" (${page.id}, source=${page.source}) instead`);
+    const available = Array.from(pages.values()).map((p) => `${p.name} (${p.id})`).join(', ');
+    throw new Error(
+      `JTAP Kitchen Facebook Page (${JTAP_FACEBOOK_PAGE_ID}) is not accessible from the connected Facebook account. Pages this account manages: ${available}`
+    );
   }
   const pageToken = page.access_token;
 
