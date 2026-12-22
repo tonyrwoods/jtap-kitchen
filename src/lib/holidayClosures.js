@@ -23,7 +23,10 @@ function thanksgivingOf(year) {
 
 function closuresFor(year) {
   const thanksgiving = thanksgivingOf(year);
+  const christmasEve = new Date(year, 11, 24);
   const christmas = new Date(year, 11, 25);
+  const newYearsEve = new Date(year, 11, 31);
+  const newYearsDay = new Date(year + 1, 0, 1);
   return [
     // Thanksgiving closes Thursday AND the Friday after it.
     {
@@ -33,7 +36,22 @@ function closuresFor(year) {
       closedThrough: addDays(thanksgiving, 1),
       reopen: addDays(thanksgiving, 2),
     },
-    { key: `christmas-${year}`, holiday: "Christmas", closed: christmas, reopen: addDays(christmas, 1) },
+    // Christmas closes Christmas Eve AND Christmas Day.
+    {
+      key: `christmas-${year}`,
+      holiday: "Christmas",
+      closed: christmasEve,
+      closedThrough: christmas,
+      reopen: addDays(christmas, 1),
+    },
+    // New Year's closes New Year's Eve AND New Year's Day.
+    {
+      key: `newyears-${year}`,
+      holiday: "New Year's",
+      closed: newYearsEve,
+      closedThrough: newYearsDay,
+      reopen: addDays(newYearsDay, 1),
+    },
   ];
 }
 
@@ -47,7 +65,7 @@ const formatDate = (date) =>
 export function getHolidayClosureForDate(date) {
   const d = startOfDay(date);
   const year = d.getFullYear();
-  const match = [...closuresFor(year), ...closuresFor(year + 1)].find((closure) => {
+  const match = [...closuresFor(year - 1), ...closuresFor(year), ...closuresFor(year + 1)].find((closure) => {
     const through = closure.closedThrough || closure.closed;
     return d >= startOfDay(closure.closed) && d <= startOfDay(through);
   });
@@ -61,7 +79,7 @@ export function getHolidayClosureForDate(date) {
 export function getActiveHolidayClosure(now = new Date()) {
   const today = startOfDay(now);
   const year = today.getFullYear();
-  const closures = [...closuresFor(year), ...closuresFor(year + 1)];
+  const closures = [...closuresFor(year - 1), ...closuresFor(year), ...closuresFor(year + 1)];
 
   const active = closures.find((closure) => {
     const opensAnnouncement = addDays(closure.closed, -LEAD_DAYS);

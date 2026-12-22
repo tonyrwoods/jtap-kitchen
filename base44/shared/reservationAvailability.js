@@ -55,7 +55,8 @@ export function serviceWindowsForDay(dayOfWeek) {
 }
 
 // Dates the kitchen is closed entirely (no dining reservations): Thanksgiving
-// and the Friday after it, plus Christmas Day. Mirrors src/lib/holidayClosures.js.
+// and the Friday after it, Christmas Eve, Christmas Day, New Year's Eve and
+// New Year's Day. Mirrors src/lib/holidayClosures.js.
 function thanksgivingOf(year) {
   const firstOfNov = new Date(year, 10, 1);
   const offset = (4 - firstOfNov.getDay() + 7) % 7; // 4 = Thursday
@@ -72,7 +73,14 @@ export function closedDatesFor(year) {
   const thanksgiving = thanksgivingOf(year);
   const friday = new Date(thanksgiving);
   friday.setDate(friday.getDate() + 1);
-  return [isoDate(thanksgiving), isoDate(friday), `${year}-12-25`];
+  return [
+    isoDate(thanksgiving),
+    isoDate(friday),
+    `${year}-01-01`, // New Year's Day
+    `${year}-12-24`, // Christmas Eve
+    `${year}-12-25`, // Christmas Day
+    `${year}-12-31`, // New Year's Eve
+  ];
 }
 
 export function isDiningClosedDate(dateStr) {
