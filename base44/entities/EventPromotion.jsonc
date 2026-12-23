@@ -40,6 +40,10 @@
       "type": "string",
       "title": "Advertisement Banner Image URL"
     },
+    "promo_video_url": {
+      "type": "string",
+      "title": "Promo Video URL (MP4, used for TikTok drafts)"
+    },
     "date": {
       "type": "string",
       "title": "Event Date (YYYY-MM-DD)"
