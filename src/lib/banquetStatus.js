@@ -3,9 +3,11 @@ export const BANQUET_STATUS = {
   draft: { label: "Draft", className: "bg-muted text-muted-foreground" },
   tentative: { label: "Tentative", className: "bg-amber-100 text-amber-800" },
   confirmed: { label: "Confirmed", className: "bg-blue-100 text-blue-800" },
+  issued: { label: "Issued", className: "bg-blue-100 text-blue-800" },
   signed: { label: "Signed", className: "bg-blue-100 text-blue-800" },
   in_progress: { label: "In Service", className: "bg-amber-100 text-amber-800" },
   completed: { label: "Completed", className: "bg-green-100 text-green-800" },
+  reconciled: { label: "Reconciled", className: "bg-green-100 text-green-800" },
   cancelled: { label: "Cancelled", className: "bg-red-100 text-red-800" },
 };
 
