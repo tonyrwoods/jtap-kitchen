@@ -94,7 +94,8 @@
         "enum": [
           "instagram",
           "facebook",
-          "linkedin"
+          "linkedin",
+          "tiktok"
         ]
       },
       "default": [
