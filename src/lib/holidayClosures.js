@@ -25,7 +25,6 @@ function closuresFor(year) {
   const thanksgiving = thanksgivingOf(year);
   const christmasEve = new Date(year, 11, 24);
   const christmas = new Date(year, 11, 25);
-  const newYearsEve = new Date(year, 11, 31);
   const newYearsDay = new Date(year + 1, 0, 1);
   return [
     // Thanksgiving closes Thursday AND the Friday after it.
@@ -44,13 +43,14 @@ function closuresFor(year) {
       closedThrough: christmas,
       reopen: addDays(christmas, 1),
     },
-    // New Year's closes New Year's Eve AND New Year's Day.
+    // New Year's Day through the Sunday after it; the restaurant reopens
+    // Monday, January 4.
     {
       key: `newyears-${year}`,
       holiday: "New Year's",
-      closed: newYearsEve,
-      closedThrough: newYearsDay,
-      reopen: addDays(newYearsDay, 1),
+      closed: newYearsDay,
+      closedThrough: new Date(year + 1, 0, 3),
+      reopen: new Date(year + 1, 0, 4),
     },
   ];
 }
@@ -72,12 +72,31 @@ export function getHolidayClosureForDate(date) {
   return match ? match.holiday : null;
 }
 
+// Owner-written holiday announcement. While its window is open the banner shows
+// this copy verbatim instead of the generated holiday wording.
+const SEASON_ANNOUNCEMENTS = [
+  {
+    key: "holiday-season-2026",
+    from: new Date(2026, 10, 24), // 30 days before Christmas Eve
+    until: new Date(2027, 0, 4), // stops the morning the restaurant reopens
+    headline: "Happy holidays from JTAP Kitchen!",
+    detail:
+      "We will be closed Thursday, December 24, Friday, December 25, and Friday, January 1, and will return Monday, January 4, 2027. Replies may be slower from Monday, December 28 through Thursday, December 31. If you have reached out, we have your message and will follow up soon. Wishing you and your family a wonderful holiday season!",
+  },
+];
+
 /**
  * Returns the holiday closure that should be announced right now, or null.
  * The announcement starts LEAD_DAYS before the closure and stops the day after.
  */
 export function getActiveHolidayClosure(now = new Date()) {
   const today = startOfDay(now);
+
+  const season = SEASON_ANNOUNCEMENTS.find(
+    (a) => today >= startOfDay(a.from) && today < startOfDay(a.until)
+  );
+  if (season) return { key: season.key, headline: season.headline, detail: season.detail };
+
   const year = today.getFullYear();
   const closures = [...closuresFor(year - 1), ...closuresFor(year), ...closuresFor(year + 1)];
 

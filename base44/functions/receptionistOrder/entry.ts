@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { authorizeReceptionist, unauthorized, authDiagnostics } from '../../shared/receptionistAuth.js';
 import { enforceRateLimit } from '../../shared/rateLimit.js';
+import { onlineOrderingClosedNotice } from '../../shared/reservationAvailability.js';
 
 // Order intake for the separate ordering page (jtapent.com/order).
 //
@@ -25,6 +26,12 @@ export default async function (req) {
 
     const base44 = createClientFromRequest(req);
     if (!(await authorizeReceptionist(req, base44))) return unauthorized(req);
+
+    // Holiday blackout: no phone orders while the kitchen is closed.
+    const orderingClosed = onlineOrderingClosedNotice();
+    if (orderingClosed) {
+      return Response.json({ error: orderingClosed }, { status: 400 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const customer_name = String(body.customer_name || body.pickup_name || '').trim();

@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { verifyTableBillToken } from '../../shared/tableBillToken.js';
 import { enforceRateLimit } from '../../shared/rateLimit.js';
+import { onlineOrderingClosedNotice } from '../../shared/reservationAvailability.js';
 
 // Public endpoint: lets a guest place a menu order from the
 // Digital Menu (table QR for dine-in, or takeout). Creates an Order as the
@@ -14,6 +15,12 @@ export default async function (req) {
     const { table_number, party_size, items, customer_name, notes, order_type, pickup_name, pickup_phone, sms_opt_in } = body;
 
     const isTakeout = order_type === "takeout";
+
+    // Holiday blackout: no online ordering while the kitchen is closed.
+    const orderingClosed = onlineOrderingClosedNotice();
+    if (orderingClosed) {
+      return Response.json({ error: orderingClosed }, { status: 400 });
+    }
 
     // ── Optional guest count (how many people are at the table) ──
     let partySize = null;

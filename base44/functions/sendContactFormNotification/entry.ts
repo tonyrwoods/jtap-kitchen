@@ -3,6 +3,7 @@ import { sendTransactionalEmail } from '../../shared/sendTransactionalEmail.js';
 import { enforceRateLimit } from '../../shared/rateLimit.js';
 import { notifyAdmins } from '../../shared/notifyAdmins.js';
 import { secrets } from 'base44:runtime';
+import { sendHolidayAutoReply } from '../../shared/holidaySeason.js';
 
 // Only accept submissions that originate from this app's own domain.
 // The function's public URL can be called by anyone, so we require a
@@ -62,6 +63,9 @@ export default async function(req) {
         <div style="background: #f9f9f9; padding: 16px; border-radius: 8px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(message)}</div>
       </div>`,
     });
+
+    // Holiday away message: acknowledge the guest while the office is closed.
+    await sendHolidayAutoReply(base44, { to: email, name });
 
     return Response.json({ success: true });
   } catch (error) {

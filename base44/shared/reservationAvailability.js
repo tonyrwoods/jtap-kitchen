@@ -55,8 +55,8 @@ export function serviceWindowsForDay(dayOfWeek) {
 }
 
 // Dates the kitchen is closed entirely (no dining reservations): Thanksgiving
-// and the Friday after it, Christmas Eve, Christmas Day, New Year's Eve and
-// New Year's Day. Mirrors src/lib/holidayClosures.js.
+// and the Friday after it, Christmas Eve, Christmas Day, and New Year's Day
+// through January 3. Mirrors src/lib/holidayClosures.js.
 function thanksgivingOf(year) {
   const firstOfNov = new Date(year, 10, 1);
   const offset = (4 - firstOfNov.getDay() + 7) % 7; // 4 = Thursday
@@ -77,9 +77,10 @@ export function closedDatesFor(year) {
     isoDate(thanksgiving),
     isoDate(friday),
     `${year}-01-01`, // New Year's Day
+    `${year}-01-02`,
+    `${year}-01-03`,
     `${year}-12-24`, // Christmas Eve
     `${year}-12-25`, // Christmas Day
-    `${year}-12-31`, // New Year's Eve
   ];
 }
 
@@ -88,6 +89,16 @@ export function isDiningClosedDate(dateStr) {
   const year = Number(String(dateStr).slice(0, 4));
   const key = String(dateStr);
   return closedDatesFor(year).includes(key) || closedDatesFor(year + 1).includes(key);
+}
+
+// Notice returned when online ordering (table QR, takeout, phone) is blacked
+// out today, or null when ordering is open.
+export const ORDERING_CLOSED_MESSAGE =
+  'JTAP Kitchen is closed today for the holiday, so online ordering is paused. Please order another day. Thank you!';
+
+export function onlineOrderingClosedNotice(date = new Date()) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(date);
+  return isDiningClosedDate(today) ? ORDERING_CLOSED_MESSAGE : null;
 }
 
 // A requested reservation start time is valid if it falls within one of the

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { X, Plus, Minus, Trash2, ShoppingBag, CheckCircle, Loader2, UtensilsCrossed, Store, Info, Receipt } from "lucide-react";
 import ConsentLinks from "@/components/ConsentLinks";
+import { getHolidayClosureForDate } from "@/lib/holidayClosures";
 import { toast } from "sonner";
 
 export default function MenuCartModal({
@@ -20,6 +21,8 @@ export default function MenuCartModal({
   // Dine-in orders are only accepted with the signed token from a table QR code,
   // so a guest who arrived without one can order takeout only.
   const canOrderToTable = Boolean(tableToken);
+  // Holiday blackout: the kitchen is closed, so online ordering is paused.
+  const orderingClosed = Boolean(getHolidayClosureForDate(new Date()));
   const [mode, setMode] = useState(tableToken ? "dine_in" : "takeout");
   const [customerName, setCustomerName] = useState("");
   const [orderNotes, setOrderNotes] = useState("");
@@ -265,15 +268,23 @@ export default function MenuCartModal({
               {mode === "takeout" && (
                 <p className="font-body text-xs text-muted-foreground text-right -mt-1">Sales tax added at payment.</p>
               )}
-              <button onClick={handlePlaceOrder} disabled={placing} className="w-full py-3 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
-                {placing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                {placing ? "Processing…" : pendingOrderId ? "Try payment again" : mode === "takeout" ? "Pay & Place Order" : "Place Order"}
-              </button>
-              {pendingOrderId ? (
-                <p className="text-center font-body text-xs text-destructive">Your order is saved but not paid. Finish payment to send it to the kitchen.</p>
-              ) : mode === "takeout" ? (
-                <p className="text-center font-body text-xs text-muted-foreground">You'll be redirected to secure checkout to pay for your order.</p>
-              ) : null}
+              {orderingClosed ? (
+                <p className="rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-center font-body text-xs text-muted-foreground">
+                  JTAP Kitchen is closed today for the holiday, so online ordering is paused. Please order another day. Thank you!
+                </p>
+              ) : (
+                <>
+                  <button onClick={handlePlaceOrder} disabled={placing} className="w-full py-3 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                    {placing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                    {placing ? "Processing…" : pendingOrderId ? "Try payment again" : mode === "takeout" ? "Pay & Place Order" : "Place Order"}
+                  </button>
+                  {pendingOrderId ? (
+                    <p className="text-center font-body text-xs text-destructive">Your order is saved but not paid. Finish payment to send it to the kitchen.</p>
+                  ) : mode === "takeout" ? (
+                    <p className="text-center font-body text-xs text-muted-foreground">You'll be redirected to secure checkout to pay for your order.</p>
+                  ) : null}
+                </>
+              )}
             </div>
           </>
         )}

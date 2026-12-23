@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { enforceRateLimit, getClientIp } from '../../shared/rateLimit.js';
+import { sendHolidayAutoReply } from '../../shared/holidaySeason.js';
 
 // Public support portal API. Guests have no account, so the ticket number plus
 // a long random access code is the credential for lookup and reply.
@@ -204,6 +205,7 @@ export default async function (req) {
       });
 
       await alertAdmins(base44, ticket, 'new', description);
+      await sendHolidayAutoReply(base44, { to: submitterEmail, name: submitterName });
 
       return Response.json({
         success: true,
