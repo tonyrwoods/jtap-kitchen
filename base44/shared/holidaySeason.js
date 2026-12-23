@@ -2,14 +2,14 @@
 // to anyone who submits the support portal or the contact form. Mirrors the
 // closure dates in src/lib/holidayClosures.js.
 
-const AWAY_START = '2026-12-24';
-const AWAY_END = '2027-01-04'; // exclusive: the restaurant reopens this morning
+// Away auto-reply goes out on the closure dates only.
+const AWAY_DATES = new Set(['2026-12-24', '2026-12-25', '2027-01-01']);
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function isHolidayAwayWindow(date = new Date()) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(date);
-  return today >= AWAY_START && today < AWAY_END;
+  return AWAY_DATES.has(today);
 }
 
 // Sends the holiday away message through the HolidayAutoReply template.

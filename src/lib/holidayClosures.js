@@ -43,14 +43,12 @@ function closuresFor(year) {
       closedThrough: christmas,
       reopen: addDays(christmas, 1),
     },
-    // New Year's Day through the Sunday after it; the restaurant reopens
-    // Monday, January 4.
+    // New Year's Day only; the restaurant reopens January 2.
     {
       key: `newyears-${year}`,
       holiday: "New Year's",
       closed: newYearsDay,
-      closedThrough: new Date(year + 1, 0, 3),
-      reopen: new Date(year + 1, 0, 4),
+      reopen: addDays(newYearsDay, 1),
     },
   ];
 }
