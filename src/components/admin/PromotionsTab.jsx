@@ -4,13 +4,14 @@ import { toast } from "sonner";
 import { Plus, Megaphone, Pencil, Trash2, ArrowLeft, CalendarDays, Users, Copy, CopyPlus, ExternalLink, Share2 } from "lucide-react";
 import PromotionForm from "../events/PromotionForm";
 import SocialMediaSettingsModal from "./SocialMediaSettingsModal";
+import SocialPostModal from "./SocialPostModal";
 import InviteeManager from "../events/InviteeManager";
 import RsvpDashboard from "../events/RsvpDashboard";
 
 // Content that carries over when duplicating a promotion.
 // Dates, the share slug, and RSVP/social tracking are intentionally left behind.
 const DUPLICATE_FIELDS = [
-  "title", "subtitle", "description", "event_type", "banner_image_url",
+  "title", "subtitle", "description", "event_type", "banner_image_url", "promo_video_url",
   "time", "end_time", "location_label", "max_guests", "price_per_guest",
   "default_discount_amount", "host_name", "host_message", "invite_email_subject"
 ];
@@ -23,7 +24,7 @@ export default function PromotionsTab() {
   const [editing, setEditing] = useState(null);
   const [duplicateSource, setDuplicateSource] = useState(null);
   const [showSocialSettings, setShowSocialSettings] = useState(false);
-  const [postingSocial, setPostingSocial] = useState(false);
+  const [showSocialPost, setShowSocialPost] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -65,21 +66,10 @@ export default function PromotionsTab() {
     return new Date(dateStr + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   };
 
-  const postToSocial = async () => {
-    if (!selected) return;
-    setPostingSocial(true);
-    try {
-      const res = await base44.functions.invoke("postPromotionToSocial", { promotion_id: selected.id });
-      const r = res.data?.results || {};
-      const parts = Object.entries(r).map(
-        ([platform, info]) => `${platform}: ${info.success ? "✓ posted" : "✗ " + (info.error || "failed")}`
-      );
-      if (parts.length) toast.info(parts.join("  ·  "));
-      else toast.info("No social platforms are configured");
-    } catch (e) {
-      toast.error("Social post failed: " + (e.message || "unknown error"));
-    }
-    setPostingSocial(false);
+  const handleSocialPosted = (summary) => {
+    const id = selected.id;
+    setSelected((cur) => (cur?.id === id ? { ...cur, last_social_post: summary } : cur));
+    setPromotions((rows) => rows.map((p) => (p.id === id ? { ...p, last_social_post: summary } : p)));
   };
 
   if (selected) {
@@ -93,8 +83,8 @@ export default function PromotionsTab() {
             <button onClick={() => copyLink(selected.share_slug)} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-border rounded-lg font-body text-xs font-medium hover:bg-muted">
               <Copy className="w-3.5 h-3.5" /> Copy Link
             </button>
-            <button onClick={postToSocial} disabled={postingSocial} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg font-body text-xs font-medium hover:opacity-90 disabled:opacity-50">
-              <Share2 className="w-3.5 h-3.5" /> {postingSocial ? "Posting…" : "Post to Social"}
+            <button onClick={() => setShowSocialPost(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg font-body text-xs font-medium hover:opacity-90 disabled:opacity-50">
+              <Share2 className="w-3.5 h-3.5" /> Post to Social
             </button>
             <button onClick={() => openDuplicate(selected)} className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-border rounded-lg font-body text-xs font-medium hover:bg-muted">
               <CopyPlus className="w-3.5 h-3.5" /> Duplicate
@@ -144,6 +134,8 @@ export default function PromotionsTab() {
           <h4 className="font-heading text-base font-semibold mb-3">Invite Management</h4>
           <InviteeManager promotion={selected} />
         </div>
+
+        {showSocialPost && <SocialPostModal promotion={selected} onClose={() => setShowSocialPost(false)} onPosted={handleSocialPosted} />}
       </div>
     );
   }
