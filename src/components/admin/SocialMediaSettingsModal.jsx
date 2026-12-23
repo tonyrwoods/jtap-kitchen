@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { X, Save, Instagram, Facebook, Linkedin } from "lucide-react";
+import { X, Save, Instagram, Facebook, Linkedin, Music2 } from "lucide-react";
 import { toast } from "sonner";
 
 const PLACEHOLDERS = "{title} {subtitle} {date} {time} {endtime} {location} {price} {discount} {description} {rsvp_deadline} {link}";
@@ -58,7 +58,7 @@ export default function SocialMediaSettingsModal({ onClose }) {
             <div>
               <label className="font-body text-sm font-semibold mb-1 block">Auto-post platforms</label>
               <p className="font-body text-xs text-muted-foreground mb-3">Each new active promotion is posted to these automatically.</p>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <button type="button" onClick={() => toggle("instagram")} className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 font-body text-sm font-medium transition-all ${platforms.includes("instagram") ? "border-pink-500 bg-pink-50 text-pink-700" : "border-border text-muted-foreground"}`}>
                   <Instagram className="w-4 h-4" /> Instagram
                 </button>
@@ -68,7 +68,11 @@ export default function SocialMediaSettingsModal({ onClose }) {
                 <button type="button" onClick={() => toggle("linkedin")} className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 font-body text-sm font-medium transition-all ${platforms.includes("linkedin") ? "border-sky-600 bg-sky-50 text-sky-700" : "border-border text-muted-foreground"}`}>
                   <Linkedin className="w-4 h-4" /> LinkedIn
                 </button>
+                <button type="button" onClick={() => toggle("tiktok")} className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 font-body text-sm font-medium transition-all ${platforms.includes("tiktok") ? "border-foreground bg-muted text-foreground" : "border-border text-muted-foreground"}`}>
+                  <Music2 className="w-4 h-4" /> TikTok draft
+                </button>
               </div>
+              <p className="font-body text-xs text-muted-foreground mt-2">TikTok sends a draft to your TikTok inbox. You finish and post it in the TikTok app.</p>
             </div>
             <div>
               <label className="font-body text-sm font-semibold mb-1.5 block">Caption template</label>
