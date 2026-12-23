@@ -76,10 +76,10 @@ const SEASON_ANNOUNCEMENTS = [
   {
     key: "holiday-season-2026",
     from: new Date(2026, 10, 24), // 30 days before Christmas Eve
-    until: new Date(2027, 0, 4), // stops the morning the restaurant reopens
+    until: new Date(2027, 0, 2), // stops the morning the restaurant reopens for brunch
     headline: "Happy holidays from JTAP Kitchen!",
     detail:
-      "We will be closed Thursday, December 24, Friday, December 25, and Friday, January 1, and will return Monday, January 4, 2027. Replies may be slower from Monday, December 28 through Thursday, December 31. If you have reached out, we have your message and will follow up soon. Wishing you and your family a wonderful holiday season!",
+      "We will be closed Thursday, December 24, Friday, December 25, Thursday, December 31, and Friday, January 1. We will reopen for brunch on Saturday, January 2, 2027. Replies may be slower from Monday, December 28 through Thursday, December 31. If you have reached out, we have your message and will follow up soon. Wishing you and your family a wonderful holiday season!",
   },
 ];
 
