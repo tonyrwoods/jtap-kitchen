@@ -101,8 +101,9 @@ async function postToInstagram(accessToken, imageUrl, caption) {
 }
 
 // JTAP Kitchen Facebook Page — https://www.facebook.com/profile.php?id=61590816114855
+// The Graph API uses a different ID for this Page than the profile.php URL does.
 // The connected Facebook account must administer this Page for posting to work.
-const JTAP_FACEBOOK_PAGE_ID = '61590816114855';
+const JTAP_FACEBOOK_PAGE_ID = '1167504153111773';
 
 async function postToFacebook(userAccessToken, imageUrl, message) {
   // Gather every Page the connected account can manage: directly-assigned
