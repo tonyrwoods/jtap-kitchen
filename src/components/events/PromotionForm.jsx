@@ -14,7 +14,7 @@ const EMPTY = {
   title: "", subtitle: "", description: "", event_type: "Birthday Party",
   date: "", time: "", end_time: "", location_label: "JTAP Kitchen — Memphis, TN",
   rsvp_deadline: "", max_guests: 50, price_per_guest: 0, default_discount_amount: 0, host_name: "",
-  host_message: "", invite_email_subject: "", banner_image_url: "", is_active: true
+  host_message: "", invite_email_subject: "", banner_image_url: "", promo_video_url: "", is_active: true
 };
 
 function generateSlug(title) {
@@ -25,6 +25,7 @@ function generateSlug(title) {
 export default function PromotionForm({ promotion, onSave, onCancel }) {
   const [form, setForm] = useState(promotion ? { ...EMPTY, ...promotion } : { ...EMPTY });
   const [uploading, setUploading] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
   const [saving, setSaving] = useState(false);
   const [sendToLoyalty, setSendToLoyalty] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -40,6 +41,28 @@ export default function PromotionForm({ promotion, onSave, onCancel }) {
       toast.error("Image upload failed");
     }
     setUploading(false);
+  };
+
+  const handleVideoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.type !== "video/mp4") {
+      toast.error("Please choose an MP4 video");
+      return;
+    }
+    if (file.size > 40 * 1024 * 1024) {
+      toast.error("Video must be 40 MB or smaller");
+      return;
+    }
+    setUploadingVideo(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      set("promo_video_url", file_url);
+    } catch {
+      toast.error("Video upload failed");
+    }
+    setUploadingVideo(false);
   };
 
   const sendToLoyaltyMembers = async (promo) => {
@@ -192,6 +215,19 @@ export default function PromotionForm({ promotion, onSave, onCancel }) {
               </div>
             </div>
             <div className="sm:col-span-2">
+              <label className="font-body text-sm text-muted-foreground mb-2 block">Promo Video for TikTok (optional, MP4 up to 40 MB)</label>
+              <div className="flex items-center gap-3">
+                <label className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-lg px-4 py-3 cursor-pointer hover:border-primary hover:bg-primary/5 transition-all">
+                  <Upload className="w-4 h-4 text-muted-foreground" />
+                  <span className="font-body text-sm text-muted-foreground">{uploadingVideo ? "Uploading..." : form.promo_video_url ? "Change video" : "Upload video"}</span>
+                  <input type="file" accept="video/mp4" className="hidden" onChange={handleVideoUpload} disabled={uploadingVideo} />
+                </label>
+                {form.promo_video_url && (
+                  <button type="button" onClick={() => set("promo_video_url", "")} className="px-3 py-2 border border-border rounded-lg font-body text-xs hover:bg-muted">Remove</button>
+                )}
+              </div>
+            </div>
+            <div className="sm:col-span-2">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} className="w-4 h-4" />
                 <span className="font-body text-sm">Active (visible on website & eligible for invites)</span>
@@ -206,7 +242,7 @@ export default function PromotionForm({ promotion, onSave, onCancel }) {
             </div>
           </div>
           <div className="flex gap-3 pt-2">
-            <button type="submit" disabled={saving} className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50">
+            <button type="submit" disabled={saving || uploading || uploadingVideo} className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50">
               {saving ? "Saving..." : promotion?.id ? "Update Promotion" : "Create Promotion"}
             </button>
             <button type="button" onClick={onCancel} className="px-6 py-2.5 border border-border rounded-lg font-body text-sm font-medium hover:bg-muted">
