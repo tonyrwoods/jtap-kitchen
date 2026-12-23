@@ -28,7 +28,9 @@ export default async function(req) {
 
     let invites;
     if (send_to_all) {
-      invites = await base44.asServiceRole.entities.EventInvite.filter({ promotion_id });
+      // Skip guests who were already invited so a retry never double-sends.
+      const all = await base44.asServiceRole.entities.EventInvite.filter({ promotion_id });
+      invites = all.filter((i) => !i.invite_sent_at);
     } else if (invite_id) {
       invites = await base44.asServiceRole.entities.EventInvite.filter({ id: invite_id });
     } else {
