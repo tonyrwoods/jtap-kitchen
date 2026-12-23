@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
@@ -6,6 +7,15 @@ import { Home, UtensilsCrossed, Calendar, Gift } from 'lucide-react';
 export default function PageNotFound() {
     const location = useLocation();
     const pageName = location.pathname.substring(1);
+
+    // Tell crawlers this is a real 404 while the page is mounted.
+    useEffect(() => {
+        const meta = document.createElement('meta');
+        meta.setAttribute('name', 'prerender-status-code');
+        meta.setAttribute('content', '404');
+        document.head.appendChild(meta);
+        return () => meta.remove();
+    }, []);
 
     const { data: authData, isFetched } = useQuery({
         queryKey: ['user'],

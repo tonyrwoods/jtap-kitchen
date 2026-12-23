@@ -408,13 +408,13 @@ function KDSInner() {
       </div>
 
       {/* KDS Grid */}
-      <div className="flex-1 p-4">
+      <div className="flex-1 p-4 overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-64">
             <div className="w-10 h-10 border-4 border-white/10 border-t-primary rounded-full animate-spin" />
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-4 h-full">
+          <div className="grid grid-cols-3 gap-4 h-full min-w-[820px] md:min-w-0">
             {KDS_STATUSES.map(status => (
               <LaneColumn
                 key={status}

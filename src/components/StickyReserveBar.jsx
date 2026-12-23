@@ -19,9 +19,9 @@ export default function StickyReserveBar({ onBook }) {
       initial={false}
       animate={{ y: visible ? 0 : 100, opacity: visible ? 1 : 0 }}
       transition={{ type: "spring", damping: 28, stiffness: 280 }}
-      className="fixed bottom-0 inset-x-0 z-40 md:hidden"
+      className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] inset-x-0 z-40 md:hidden"
     >
-      <div className="bg-card/95 backdrop-blur-md border-t border-border px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+      <div className="bg-card/95 backdrop-blur-md border-t border-border pl-4 pr-20 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
         <button
           onClick={() => onBook?.()}
           className="w-full flex items-center justify-center gap-2 py-3.5 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold uppercase tracking-widest shadow-lg shadow-primary/20 active:scale-[0.98] transition-transform"

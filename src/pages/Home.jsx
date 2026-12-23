@@ -72,6 +72,8 @@ export default function Home() {
       <PlanYourVisit />
       <FinalCTA />
       <FaqSection />
+      {/* Space for the mobile reserve bar + tab bar so the FAQ isn't covered */}
+      <div className="h-28 md:hidden" aria-hidden="true" />
       <ReservationModal open={modalOpen} onClose={() => { setModalOpen(false); setPrefill(null); }} prefill={prefill} />
       <StickyReserveBar onBook={() => setModalOpen(true)} />
     </>

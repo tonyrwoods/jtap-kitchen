@@ -11,8 +11,17 @@ export default function PullToRefresh({ children, onRefresh, externalRef }) {
   const startYRef = useRef(0);
   const scrollTopRef = useRef(0);
 
+  // The wrapper has no fixed height, so the page body (window) is what
+  // actually scrolls. Read whichever container is really scrollable so the
+  // pull indicator never appears while scrolling up mid-page.
+  const currentScrollTop = () => {
+    const el = containerRef.current;
+    if (el && el.scrollHeight > el.clientHeight + 1) return el.scrollTop;
+    return window.scrollY || document.documentElement.scrollTop || 0;
+  };
+
   const handleTouchStart = (e) => {
-    scrollTopRef.current = containerRef.current?.scrollTop || 0;
+    scrollTopRef.current = currentScrollTop();
     if (scrollTopRef.current === 0) {
       startYRef.current = e.touches[0].clientY;
       setPulling(true);
@@ -26,7 +35,7 @@ export default function PullToRefresh({ children, onRefresh, externalRef }) {
     const distance = Math.max(0, currentY - startYRef.current);
 
     if (distance > 0 && scrollTopRef.current === 0) {
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
       setPullDistance(Math.min(distance, 120));
     }
   };

@@ -147,13 +147,23 @@ async function postToFacebook(userAccessToken, imageUrl, message) {
     throw new Error('No Facebook Pages are managed by this account (direct or via Business Manager). Reconnect Facebook Pages and ensure the Page is assigned to the account, or select the Business during consent.');
   }
 
-  const page = JTAP_FACEBOOK_PAGE_ID ? pages.get(JTAP_FACEBOOK_PAGE_ID) : null;
+  // Prefer the configured Page ID. A "profile.php?id=…" Page ID is a personal
+  // profile-style id the Graph API can't resolve with a Page token, so fall
+  // back to the Page named "JTAP Kitchen" the connected account administers
+  // instead of failing every post.
+  let page = JTAP_FACEBOOK_PAGE_ID ? pages.get(JTAP_FACEBOOK_PAGE_ID) : null;
+  if (!page) {
+    page = Array.from(pages.values()).find(
+      (p) => (p.name || '').trim().toLowerCase() === 'jtap kitchen'
+    ) || null;
+  }
   if (!page) {
     const available = Array.from(pages.values()).map((p) => `${p.name} (${p.id})`).join(', ');
     throw new Error(
-      `JTAP Kitchen Facebook Page (${JTAP_FACEBOOK_PAGE_ID}) is not accessible from the connected Facebook account. Pages this account manages: ${available}`
+      `No JTAP Kitchen Page is accessible from the connected Facebook account. Pages this account manages: ${available}`
     );
   }
+  console.log(`Facebook: posting as Page ${page.name} (${page.id})`);
   const pageToken = page.access_token;
 
   let postRes;

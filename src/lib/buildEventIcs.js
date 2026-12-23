@@ -9,13 +9,30 @@ function toIcsDate(dateStr) {
   return (dateStr || '').replace(/-/g, '');
 }
 
+// Accepts both "HH:MM" (events) and "5:00 PM" (reservations).
+function parseTime(time) {
+  const s = String(time || '').trim().toUpperCase();
+  const m12 = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+  if (m12) {
+    let h = parseInt(m12[1], 10);
+    const min = parseInt(m12[2], 10);
+    if (m12[3] === 'PM' && h !== 12) h += 12;
+    if (m12[3] === 'AM' && h === 12) h = 0;
+    return { h, m: min };
+  }
+  const m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (m24) return { h: parseInt(m24[1], 10), m: parseInt(m24[2], 10) };
+  return null;
+}
+
 function toIcsDateTime(dateStr, time) {
-  // time = "HH:MM" (24h) -> "YYYYMMDDTHHMMSS"
+  // -> "YYYYMMDDTHHMMSS" (floating local time)
   const d = toIcsDate(dateStr);
   if (!d) return '';
   if (!time) return `${d}T000000`;
-  const [h, m] = time.split(':');
-  return `${d}T${pad(parseInt(h, 10))}${pad(parseInt(m || '0', 10))}00`;
+  const t = parseTime(time);
+  if (!t) return `${d}T000000`;
+  return `${d}T${pad(t.h)}${pad(t.m)}00`;
 }
 
 function nowStamp() {
@@ -31,9 +48,19 @@ function escapeIcs(text) {
     .replace(/\n/g, '\\n');
 }
 
-export function buildEventIcs(promo) {
-  const start = toIcsDateTime(promo.date, promo.time);
-  const end = promo.end_time ? toIcsDateTime(promo.date, promo.end_time) : '';
+// A timed event with no end time gets a default 2-hour duration instead of
+// being turned into an all-day entry (which silently dropped the start time).
+function addHoursIcs(dateStr, time, hours) {
+  const [y, mo, d] = String(dateStr || '').split('-').map(Number);
+  const t = parseTime(time) || { h: 0, m: 0 };
+  const dt = new Date(y, (mo || 1) - 1, d || 1, t.h, t.m, 0);
+  dt.setHours(dt.getHours() + hours);
+  return `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}T${pad(dt.getHours())}${pad(dt.getMinutes())}00`;
+}
+
+function buildIcs({ uid, title, date, time, endTime, location, description, durationHours = 2 }) {
+  const start = toIcsDateTime(date, time);
+  const end = endTime ? toIcsDateTime(date, endTime) : '';
 
   const lines = [
     'BEGIN:VCALENDAR',
@@ -41,26 +68,56 @@ export function buildEventIcs(promo) {
     'PRODID:-//JTAP Kitchen//Event//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
-    `UID:${crypto.randomUUID ? crypto.randomUUID() : `${promo.id || start}-${Date.now()}`}@jtapkitchen.com`,
+    `UID:${uid}@jtapkitchen.com`,
     `DTSTAMP:${nowStamp()}`,
   ];
 
-  if (start && end) {
-    lines.push(`DTSTART:${start}`, `DTEND:${end}`);
+  if (time) {
+    lines.push(`DTSTART:${start}`, `DTEND:${end || addHoursIcs(date, time, durationHours)}`);
   } else if (start) {
     // No time = all-day event
-    lines.push(`DTSTART;VALUE=DATE:${toIcsDate(promo.date)}`);
+    lines.push(`DTSTART;VALUE=DATE:${toIcsDate(date)}`);
   }
 
   lines.push(
-    `SUMMARY:${escapeIcs(promo.title)}`,
-    `LOCATION:${escapeIcs(promo.location_label || 'JTAP Kitchen — Memphis, TN')}`,
-    `DESCRIPTION:${escapeIcs(promo.subtitle || promo.description || '')}`,
+    `SUMMARY:${escapeIcs(title)}`,
+    `LOCATION:${escapeIcs(location || 'JTAP Kitchen — 3397 Summer Ave, Memphis, TN 38122')}`,
+    `DESCRIPTION:${escapeIcs(description)}`,
     'END:VEVENT',
     'END:VCALENDAR'
   );
 
   return lines.join('\r\n');
+}
+
+export function buildEventIcs(promo) {
+  const start = toIcsDateTime(promo.date, promo.time);
+  const uid = crypto.randomUUID ? crypto.randomUUID() : `${promo.id || start}-${Date.now()}`;
+  return buildIcs({
+    uid,
+    title: promo.title,
+    date: promo.date,
+    time: promo.time,
+    endTime: promo.end_time,
+    location: promo.location_label,
+    description: promo.subtitle || promo.description || '',
+  });
+}
+
+// Confirmed table reservation -> calendar entry (90-minute seating).
+export function buildReservationIcs(reservation) {
+  const uid = crypto.randomUUID ? crypto.randomUUID() : `${reservation.id || reservation.date}-${Date.now()}`;
+  return buildIcs({
+    uid,
+    title: `Dinner at JTAP Kitchen — party of ${reservation.party_size || 1}`,
+    date: reservation.date,
+    time: reservation.time,
+    location: 'JTAP Kitchen — 3397 Summer Ave, Memphis, TN 38122',
+    description: reservation.special_requests
+      ? `Reservation under ${reservation.guest_name}. Notes: ${reservation.special_requests}`
+      : `Reservation under ${reservation.guest_name}.`,
+    durationHours: 1.5,
+  });
 }
 
 export function downloadIcs(filename, icsString) {

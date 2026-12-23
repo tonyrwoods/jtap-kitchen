@@ -19,17 +19,18 @@ export default function Layout() {
   const scrollRef = useRef(null);
   const location = useLocation();
 
+  // The window is the real scroll container (the page body scrolls), so the
+  // back-to-top button and scroll resets must use window.scrollY.
   useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const handleScroll = () => setShowScrollTop(el.scrollTop > 400);
-    el.addEventListener("scroll", handleScroll);
-    return () => el.removeEventListener("scroll", handleScroll);
+    const handleScroll = () => setShowScrollTop(window.scrollY > 400);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   // Reset scroll and button on route change
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    window.scrollTo(0, 0);
     setShowScrollTop(false);
   }, [location.pathname]);
 
@@ -47,7 +48,7 @@ export default function Layout() {
   }, [location.hash, location.pathname]);
 
   const scrollToTop = () => {
-    if (scrollRef.current) scrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Detect dark mode preference

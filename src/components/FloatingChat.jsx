@@ -124,8 +124,8 @@ export default function FloatingChat() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.25 }}
-            className="fixed bottom-24 md:bottom-20 right-4 z-50 w-[340px] sm:w-[380px] rounded-2xl overflow-hidden shadow-2xl flex flex-col"
-            style={{ height: "520px", background: "linear-gradient(160deg, #0d0b08 0%, #1a1410 100%)", border: "1px solid rgba(200,155,79,0.2)" }}
+            className="fixed bottom-24 md:bottom-20 right-4 z-50 w-[calc(100vw-2rem)] max-w-[380px] rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+            style={{ height: "min(520px, 70vh)", background: "linear-gradient(160deg, #0d0b08 0%, #1a1410 100%)", border: "1px solid rgba(200,155,79,0.2)" }}
           >
             {/* Header */}
             <div className="flex items-center gap-3 px-4 py-3 shrink-0"

@@ -630,8 +630,8 @@ export default function AdminDashboard() {
                 {showLiquorForm && !editingLiquor && (
                   <LiquorItemForm item={null} onSave={refreshLiquor} onCancel={() => { setShowLiquorForm(false); setEditingLiquor(null); }} />
                 )}
-                <div className="bg-card border border-border rounded-2xl overflow-hidden">
-                  <table className="w-full">
+                <div className="bg-card border border-border rounded-2xl overflow-x-auto">
+                  <table className="w-full min-w-[420px]">
                     <thead className="border-b border-border bg-muted/40">
                       <tr>
                         <th className="text-left px-5 py-3 font-body text-xs font-semibold text-muted-foreground uppercase tracking-wide">Name</th>

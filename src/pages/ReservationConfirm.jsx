@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Calendar, Clock, Users, Check, X, Send, Loader2, PartyPopper } from "lucide-react";
+import { Calendar, CalendarPlus, Clock, Users, Check, X, Send, Loader2, PartyPopper } from "lucide-react";
 import { toast } from "sonner";
+import { buildReservationIcs, downloadIcs } from "@/lib/buildEventIcs";
 
 const STATUS = {
   Attending: { icon: Check, color: "bg-green-100 text-green-700" },
@@ -124,6 +125,12 @@ export default function ReservationConfirm() {
                     <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4"><Check className="w-8 h-8 text-green-600" /></div>
                     <p className="font-heading text-xl font-bold">See you there!</p>
                     <p className="font-body text-sm text-muted-foreground mt-1">You're confirmed for {formatDate(reservation?.date)} at {reservation?.time}.</p>
+                    <button
+                      onClick={() => downloadIcs(`JTAP-Kitchen-${reservation?.date}.ics`, buildReservationIcs({ ...reservation, guest_name: reservation?.guest_name }))}
+                      className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 border border-border rounded-full font-body text-sm font-medium hover:bg-muted transition-colors"
+                    >
+                      <CalendarPlus className="w-4 h-4" /> Add to Calendar
+                    </button>
                   </>
                 ) : (
                   <>
@@ -197,6 +204,12 @@ export default function ReservationConfirm() {
             <div className="w-14 h-14 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-3"><PartyPopper className="w-7 h-7 text-green-600" /></div>
             <p className="font-heading text-lg font-bold text-green-900">Your table is confirmed!</p>
             <p className="font-body text-sm text-green-700 mt-1">We look forward to hosting you on {formatDate(reservation.date)} at {reservation.time}.</p>
+            <button
+              onClick={() => downloadIcs(`JTAP-Kitchen-${reservation.date}.ics`, buildReservationIcs(reservation))}
+              className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-green-300 text-green-900 rounded-full font-body text-sm font-semibold hover:bg-green-100 transition-colors"
+            >
+              <CalendarPlus className="w-4 h-4" /> Add to Calendar
+            </button>
           </div>
         )}
 
