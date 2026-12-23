@@ -10,10 +10,12 @@ const STANDING_MESSAGE = "JTAP Kitchen now closed on Tuesdays and Wednesdays for
 export default function HolidayAnnouncementScroller() {
   const closure = getActiveHolidayClosure();
   const segments = closure ? [closure.headline, closure.detail] : [STANDING_MESSAGE];
+  // Constant reading pace whatever the message length: ~0.8s per character.
+  const durationSeconds = Math.max(30, Math.round(segments.join(" ").length * 0.8));
 
   return (
     <div className="bg-primary text-primary-foreground overflow-hidden">
-      <div className="flex w-max animate-marquee" aria-label={segments.join(" — ")}>
+      <div className="flex w-max animate-marquee" style={{ animationDuration: `${durationSeconds}s` }} aria-label={segments.join(" — ")}>
         {[0, 1].map((half) => (
           <div key={half} className="flex shrink-0 items-center" aria-hidden={half === 1}>
             {[0, 1, 2, 3].map((i) => (
