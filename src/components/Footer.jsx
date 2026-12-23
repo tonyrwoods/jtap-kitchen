@@ -223,7 +223,7 @@ export default function Footer({ onBookTable }) {
                 <span className="font-body text-sm text-background/60">@jtapkitchen</span>
               </a>
               <a
-                href="https://www.facebook.com/jtapkitchen"
+                href="https://www.facebook.com/profile.php?id=61590816114855"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="JTAP Kitchen on Facebook"
