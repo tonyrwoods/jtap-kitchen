@@ -206,6 +206,64 @@ async function postToLinkedIn(accessToken, text) {
   return result.id;
 }
 
+// TikTok drafts only: the media lands in the connected account's TikTok inbox
+// and a person finishes and publishes it in the TikTok app.
+const TIKTOK_API = 'https://open.tiktokapis.com/v2/post/publish';
+const TIKTOK_MAX_VIDEO_BYTES = 40 * 1024 * 1024;
+
+async function tiktokInit(accessToken, path, payload) {
+  const res = await fetch(`${TIKTOK_API}${path}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json; charset=UTF-8' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(30000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || (json.error && json.error.code && json.error.code !== 'ok') || !json.data?.publish_id) {
+    const code = json.error?.code || `HTTP ${res.status}`;
+    throw new Error(`${code}${json.error?.message ? ': ' + json.error.message : ''}`);
+  }
+  return json.data;
+}
+
+async function sendTikTokDraft(accessToken, promo, caption) {
+  if (promo.promo_video_url) {
+    if (!promo.promo_video_url.startsWith('https://')) throw new Error('Promo video URL must be https');
+    const videoRes = await fetch(promo.promo_video_url, { signal: AbortSignal.timeout(60000) });
+    if (!videoRes.ok) throw new Error(`Could not read the promo video (HTTP ${videoRes.status})`);
+    if (Number(videoRes.headers.get('content-length') || 0) > TIKTOK_MAX_VIDEO_BYTES) throw new Error('Promo video is larger than 40 MB');
+    const video = await videoRes.arrayBuffer();
+    const size = video.byteLength;
+    if (!size) throw new Error('Promo video is empty');
+    if (size > TIKTOK_MAX_VIDEO_BYTES) throw new Error('Promo video is larger than 40 MB');
+
+    const data = await tiktokInit(accessToken, '/inbox/video/init/', {
+      source_info: { source: 'FILE_UPLOAD', video_size: size, chunk_size: size, total_chunk_count: 1 },
+    });
+    const putRes = await fetch(data.upload_url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'video/mp4', 'Content-Range': `bytes 0-${size - 1}/${size}` },
+      body: video,
+      signal: AbortSignal.timeout(120000),
+    });
+    if (!putRes.ok) throw new Error(`TikTok video upload failed (HTTP ${putRes.status})`);
+    return data.publish_id;
+  }
+
+  if (!promo.banner_image_url) throw new Error('Add a promo video or banner image first');
+  try {
+    const data = await tiktokInit(accessToken, '/content/init/', {
+      post_mode: 'MEDIA_UPLOAD',
+      media_type: 'PHOTO',
+      post_info: { title: Array.from(promo.title || '').slice(0, 80).join(''), description: Array.from(caption).slice(0, 2000).join('') },
+      source_info: { source: 'PULL_FROM_URL', photo_cover_index: 0, photo_images: [promo.banner_image_url] },
+    });
+    return data.publish_id;
+  } catch (e) {
+    throw new Error(`TikTok did not accept the banner image (${e.message}). Add a promo video to this promotion and try again.`);
+  }
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -218,13 +276,13 @@ export default async function (req) {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { promotion_id, platforms: payloadPlatforms } = body;
+    const { promotion_id, platforms: payloadPlatforms, preview } = body;
     if (!promotion_id) return Response.json({ error: 'promotion_id is required' }, { status: 400 });
 
     const promos = await base44.asServiceRole.entities.EventPromotion.filter({ id: promotion_id });
     const promo = promos[0];
     if (!promo) return Response.json({ error: 'Promotion not found' }, { status: 404 });
-    if (promo.is_active === false) return Response.json({ skipped: true, reason: 'inactive promotion' });
+    if (promo.is_active === false && !preview) return Response.json({ skipped: true, reason: 'inactive promotion' });
 
     const settingsRows = await base44.asServiceRole.entities.AppSettings.list();
     const s = (settingsRows && settingsRows[0]) || {};
@@ -238,6 +296,12 @@ export default async function (req) {
     const captionBody = template ? applyTemplate(template, promo, appUrl) : defaultCaptionBody(promo, appUrl);
     const tags = hashtagString(hashtags);
     const caption = tags ? `${captionBody}\n\n${tags}` : captionBody;
+
+    // Preview: return the text only. Nothing is posted.
+    if (preview) {
+      const link = promo.share_slug ? `${appUrl}/event-announce/${promo.share_slug}` : '';
+      return Response.json({ caption, caption_body: captionBody, link });
+    }
 
     const results = {};
 
@@ -275,20 +339,32 @@ export default async function (req) {
       }
     }
 
+    if (platforms.includes('tiktok')) {
+      try {
+        const { accessToken } = await base44.asServiceRole.connectors.getConnection('tiktok');
+        const publishId = await sendTikTokDraft(accessToken, promo, caption);
+        results.tiktok = { success: true, draft: true, post_id: publishId };
+      } catch (e) {
+        console.error('TikTok draft error:', e.message);
+        results.tiktok = { success: false, error: e.message };
+      }
+    }
+
     // Persist a compact audit trail of this post attempt on the promotion, so
     // automated-workflow failures (which no admin watches live) are visible in
     // the Promotions tab instead of vanishing with a toast.
+    let summary = '';
     try {
       const parts = Object.entries(results).map(
-        ([p, info]) => `${p}: ${info.success ? 'posted' : 'failed (' + (info.error || 'unknown') + ')'}`
+        ([p, info]) => `${p}: ${info.success ? (info.draft ? 'draft sent to TikTok inbox' : 'posted') : 'failed (' + (info.error || 'unknown') + ')'}`
       );
-      const summary = (parts.length ? parts.join(' · ') : 'no platforms configured') + ` @ ${new Date().toISOString()}`;
+      summary = (parts.length ? parts.join(' · ') : 'no platforms configured') + ` @ ${new Date().toISOString()}`;
       await base44.asServiceRole.entities.EventPromotion.update(promotion_id, { last_social_post: summary });
     } catch (e) {
       console.warn('Failed to persist last_social_post:', e.message);
     }
 
-    return Response.json({ success: true, results });
+    return Response.json({ success: true, results, summary });
   } catch (error) {
     console.error('postPromotionToSocial error:', error);
     return Response.json({ error: error.message }, { status: 500 });
