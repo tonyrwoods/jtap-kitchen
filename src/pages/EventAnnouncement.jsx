@@ -312,11 +312,13 @@ export default function EventAnnouncement() {
                 : <CheckCircle2 className="w-8 h-8 text-green-600" />}
             </div>
             <h2 className="font-heading text-2xl font-bold mb-2">
-              {invite?.rsvp_status === "Attending" ? "You're In!" : invite?.rsvp_status === "Waitlisted" ? "You're on the Waitlist" : invite?.rsvp_status === "Declined" ? "Response Received" : "Thanks for Responding!"}
+              {invite?.rsvp_status === "Attending" ? (promo.price_per_guest > 0 ? "RSVP Received" : "You're In!") : invite?.rsvp_status === "Waitlisted" ? "You're on the Waitlist" : invite?.rsvp_status === "Declined" ? "Response Received" : "Thanks for Responding!"}
             </h2>
             <p className="font-body text-muted-foreground mb-4">
               {invite?.rsvp_status === "Attending"
-                ? `See you at ${promo.title}! ${invite?.party_size > 1 ? `Party of ${invite.party_size}.` : ""}`
+                ? promo.price_per_guest > 0
+                  ? `We have your RSVP for a party of ${invite?.party_size || 1}. Your spot is confirmed once payment is received. Please call 901-213-8085 to arrange payment.`
+                  : `See you at ${promo.title}! ${invite?.party_size > 1 ? `Party of ${invite.party_size}.` : ""}`
                 : invite?.rsvp_status === "Waitlisted"
                   ? `This event is at capacity. You're on the waitlist for ${promo.title} (party of ${invite?.party_size || 1}). If a spot opens up, we'll automatically confirm you and email you.`
                   : `Your response (${invite?.rsvp_status}) has been recorded.`}
@@ -353,6 +355,11 @@ export default function EventAnnouncement() {
           <motion.form initial={{ opacity: 0 }} animate={{ opacity: 1 }} onSubmit={submitRSVP} className="bg-card border border-border rounded-2xl p-6 md:p-8">
             <h2 className="font-heading text-xl font-bold mb-1">{isInviteMode ? `RSVP — ${invite?.guest_name}` : "RSVP to This Event"}</h2>
             <p className="font-body text-sm text-muted-foreground mb-5">{isInviteMode ? `Will you be attending ${promo.title}?` : `Let us know if you'll be attending ${promo.title}.`}</p>
+            {promo.price_per_guest > 0 && (
+              <p className="font-body text-sm bg-primary/5 border border-primary/20 rounded-xl p-3 mb-5">
+                Payment in full confirms your spot. After you RSVP, call <a href="tel:9012138085" className="text-primary font-semibold underline">901-213-8085</a> to arrange payment.
+              </p>
+            )}
 
             {!isInviteMode && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">

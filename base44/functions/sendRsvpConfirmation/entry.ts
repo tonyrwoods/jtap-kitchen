@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
 
     await sendTransactionalEmail(base44, {
       to: invite.guest_email,
-      subject: `RSVP Confirmed — ${promotion.title}`,
+      subject: `${promotion.price_per_guest > 0 && invite.rsvp_status === 'Attending' ? 'RSVP Received: Payment Needed' : 'RSVP Confirmed'} — ${promotion.title}`,
       body: buildConfirmationEmail(promotion, invite),
     });
 
@@ -65,7 +65,7 @@ function buildConfirmationEmail(promotion, invite) {
   const timeStr = formatTime(promotion.time);
 
   const statusMessages = {
-    'Attending': `We're thrilled you'll be joining us for <strong>${promotion.title}</strong>! Your party of ${invite.party_size || 1} is confirmed.`,
+    'Attending': `We're thrilled you'll be joining us for <strong>${promotion.title}</strong>! ${promotion.price_per_guest > 0 ? `We have your RSVP for a party of ${invite.party_size || 1}. <strong>Your spot is confirmed once payment is received. Please call 901-213-8085 to arrange payment of $${Number(promotion.price_per_guest).toFixed(0)} per guest.</strong>` : `Your party of ${invite.party_size || 1} is confirmed.`}`,
     'Declined': `We're sorry you can't make it to <strong>${promotion.title}</strong>. Thank you for letting us know — we hope to see you at a future event!`,
     'Maybe': `Thanks for your response regarding <strong>${promotion.title}</strong>. We'll hold your spot for now — please let us know as soon as you can confirm.`,
   };
@@ -84,7 +84,7 @@ function buildConfirmationEmail(promotion, invite) {
   <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e8e0d5;">
     <div style="background: #1a1a1a; padding: 32px; text-align: center;">
       <h1 style="color: #C89B4F; font-size: 28px; margin: 0; letter-spacing: 1px;">JTAP Kitchen</h1>
-      <p style="color: #999; font-size: 13px; margin: 8px 0 0; letter-spacing: 2px; text-transform: uppercase;">RSVP Confirmed</p>
+      <p style="color: #999; font-size: 13px; margin: 8px 0 0; letter-spacing: 2px; text-transform: uppercase;">${promotion.price_per_guest > 0 && invite.rsvp_status === 'Attending' ? 'RSVP Received' : 'RSVP Confirmed'}</p>
     </div>
     <div style="padding: 40px 36px;">
       <h2 style="font-size: 22px; margin: 0 0 12px;">Hi ${esc(invite.guest_name)},</h2>

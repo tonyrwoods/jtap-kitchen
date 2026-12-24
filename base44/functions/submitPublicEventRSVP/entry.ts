@@ -130,7 +130,7 @@ export default async function(req) {
     try {
       await sendTransactionalEmail(base44, {
         to: email,
-        subject: `RSVP Confirmed — ${promotion.title}`,
+        subject: `${promotion.price_per_guest > 0 && updated.rsvp_status === 'Attending' ? 'RSVP Received: Payment Needed' : 'RSVP Confirmed'} — ${promotion.title}`,
         body: buildConfirmationEmail(promotion, updated),
       });
     } catch (err) {
