@@ -78,14 +78,14 @@ export default function EventBookingWizard({ initialPackage, onPackageConsumed, 
   const weekdayInvalid = (() => {
     if (!form.preferred_date) return false;
     const d = new Date(form.preferred_date + "T00:00:00").getDay();
-    return d < 0 || d > 2;
+    return d !== 2 && d !== 3;
   })();
 
   useEffect(() => {
     if (!form.preferred_date) return;
     const d = new Date(form.preferred_date + "T00:00:00").getDay();
-    const names = ["Sunday", "Monday", "Tuesday"];
-    if (d >= 0 && d <= 2) set("preferred_day", names[d]);
+    if (d === 2) set("preferred_day", "Tuesday");
+    if (d === 3) set("preferred_day", "Wednesday");
   }, [form.preferred_date]);
 
   const scrollToTop = () => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -94,13 +94,14 @@ export default function EventBookingWizard({ initialPackage, onPackageConsumed, 
     if (i === 0) {
       if (!form.package || form.package === "Not Sure") { toast.error("Please choose a package tier to continue."); return false; }
       if (!form.preferred_date) { toast.error("Please pick an event date."); return false; }
-      if (weekdayInvalid) { toast.error("Please pick a Sunday, Monday, or Tuesday."); return false; }
+      if (weekdayInvalid) { toast.error("Please pick a Tuesday or Wednesday."); return false; }
       if (dateBooked) { toast.error("That date is fully booked — please pick another date or join the waitlist."); return false; }
     }
     if (i === 3) {
       if (!form.contact_name || !form.email) { toast.error("Please enter your name and email."); return false; }
       if (!form.event_type) { toast.error("Please select an event type."); return false; }
       if (!form.guest_count) { toast.error("Please enter a guest count."); return false; }
+      if (Number(form.guest_count) > 90) { toast.error("The Event Center holds up to 90 guests."); return false; }
     }
     return true;
   };

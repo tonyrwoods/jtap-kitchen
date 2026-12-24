@@ -44,7 +44,7 @@ const PACKAGES = [
 {
   name: "Full Buyout",
   price: "Starting at $9,000",
-  guests: "60–150 guests",
+  guests: "60–90 guests",
   color: "border-slate-300 bg-slate-50/50",
   badge: "bg-slate-100 text-slate-700",
   features: [
@@ -61,9 +61,8 @@ const PACKAGES = [
 
 
 const DAYS = [
-{ day: "Sunday", desc: "Perfect for relaxed family celebrations, brunches, or social gatherings in a warm, unhurried atmosphere." },
-{ day: "Monday", desc: "Ideal for corporate dinners, team events, or intimate parties — mid-week pricing, full premium service." },
-{ day: "Tuesday", desc: "Great for milestone moments. Enjoy exclusive access with our most flexible booking availability." }];
+{ day: "Tuesday", desc: "Great for milestone moments. Enjoy exclusive access with our most flexible booking availability." },
+{ day: "Wednesday", desc: "Ideal for corporate dinners, team events, or intimate parties — mid-week pricing, full premium service." }];
 
 
 const FAQS = [
@@ -139,7 +138,7 @@ export default function EventCenter() {
           </motion.div>
           <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
           className="font-body text-base text-white/60 max-w-xl mx-auto mb-8">
-            Exclusively available Sunday through Tuesday. Host your next unforgettable event with world-class cuisine, impeccable service, and a stunning ambiance.
+            Exclusively available Tuesday and Wednesday. Host your next unforgettable event with world-class cuisine, impeccable service, and a stunning ambiance.
           </motion.p>
           <motion.a initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}
           href="#inquire"
@@ -153,9 +152,9 @@ export default function EventCenter() {
       <div className="max-w-5xl mx-auto px-6 py-16">
         <div className="text-center mb-10">
           <p className="font-body text-xs uppercase tracking-widest text-muted-foreground mb-2">Availability</p>
-          <h2 className="font-heading text-3xl font-bold">Sunday · Monday · Tuesday</h2>
+          <h2 className="font-heading text-3xl font-bold">Tuesday · Wednesday</h2>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
           {DAYS.map(({ day, desc }) =>
           <motion.div key={day} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
           className="bg-card border border-border rounded-2xl p-6 text-center">

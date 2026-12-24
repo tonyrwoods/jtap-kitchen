@@ -6,7 +6,7 @@ import { Sparkles, Users, Calendar, ChevronRight } from "lucide-react";
 // Placed mid-page to catch visitors browsing the menu/about sections.
 export default function EventCenterTeaser() {
   const features = [
-    { icon: Users, label: "Up to 80 guests" },
+    { icon: Users, label: "Up to 90 guests" },
     { icon: Calendar, label: "Tue & Wed exclusives" },
     { icon: Sparkles, label: "Custom packages" },
   ];

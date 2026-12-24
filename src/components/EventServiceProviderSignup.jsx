@@ -84,7 +84,7 @@ export default function EventServiceProviderSignup() {
           </div>
           <h2 className="font-heading text-3xl md:text-4xl font-bold mb-3">Join Our Event Center Network</h2>
           <p className="font-body text-sm text-white/60 max-w-xl mx-auto">
-            Are you a creative professional or specialized service provider? Partner with JTAP Kitchen to bring unforgettable experiences to our private events — available Sunday through Tuesday.
+            Are you a creative professional or specialized service provider? Partner with JTAP Kitchen to bring unforgettable experiences to our private events — available Tuesday and Wednesday.
           </p>
         </div>
 

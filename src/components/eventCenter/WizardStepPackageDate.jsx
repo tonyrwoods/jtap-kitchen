@@ -3,7 +3,7 @@ import { Clock, Users, Check, Calendar } from "lucide-react";
 const TIERS = [
   { value: "Social Gathering", price: "Starting at $1,600", guests: "Up to 30 guests", blurb: "3-hour exclusive dining, welcome cocktail, custom appetizer spread." },
   { value: "Elevated Experience", price: "Starting at $3,600", guests: "30–60 guests", blurb: "4-hour private space, champagne toast, 3-course plated dinner.", featured: true },
-  { value: "Full Buyout", price: "Starting at $9,000", guests: "60–150 guests", blurb: "Full restaurant buyout, custom prix-fixe, open bar packages." },
+  { value: "Full Buyout", price: "Starting at $9,000", guests: "60–90 guests", blurb: "Full restaurant buyout, custom prix-fixe, open bar packages." },
 ];
 
 const input = "w-full border border-border rounded-lg px-3 py-2.5 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary";
@@ -13,7 +13,7 @@ export default function WizardStepPackageDate({ form, set, dateBooked, onJoinWai
     <div className="space-y-6">
       <div>
         <h3 className="font-heading text-xl font-bold mb-1">Choose your package & date</h3>
-        <p className="font-body text-sm text-muted-foreground">Pick the experience that fits your vision, then select an available date (Sunday–Tuesday only).</p>
+        <p className="font-body text-sm text-muted-foreground">Pick the experience that fits your vision, then select an available date (Tuesday or Wednesday only).</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -48,13 +48,13 @@ export default function WizardStepPackageDate({ form, set, dateBooked, onJoinWai
 
       <div>
         <label className="font-body text-sm font-semibold mb-1 block">
-          Event Date * <span className="font-normal text-muted-foreground">(Sunday–Tuesday only)</span>
+          Event Date * <span className="font-normal text-muted-foreground">(Tuesday or Wednesday only)</span>
         </label>
         <input type="date" className={input} value={form.preferred_date} onChange={(e) => set("preferred_date", e.target.value)} />
         {form.preferred_date && weekdayInvalid && (
           <div className="mt-2 flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
             <Calendar className="w-4 h-4 text-red-600 shrink-0" />
-            <span className="font-body text-xs text-red-800">We're only available Sunday through Tuesday. Please pick one of those days.</span>
+            <span className="font-body text-xs text-red-800">We host private events on Tuesdays and Wednesdays. Please pick one of those days.</span>
           </div>
         )}
         {form.preferred_date && !weekdayInvalid && dateBooked && (

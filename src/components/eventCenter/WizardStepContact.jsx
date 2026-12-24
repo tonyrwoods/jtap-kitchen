@@ -60,7 +60,7 @@ export default function WizardStepContact({ form, set, talent, addons, estimated
         </div>
         <div>
           <label className="font-body text-sm font-semibold mb-1 block">Guest Count *</label>
-          <input type="number" min="1" className={input} value={form.guest_count} onChange={(e) => set("guest_count", e.target.value)} placeholder="e.g. 40" />
+          <input type="number" min="1" max="90" className={input} value={form.guest_count} onChange={(e) => set("guest_count", e.target.value)} placeholder="e.g. 40" />
         </div>
         <div className="sm:col-span-2">
           <label className="font-body text-sm font-semibold mb-1 block">Event Type *</label>

@@ -100,7 +100,7 @@ export default function EventWaitlistSignup({ onClose, prefillDate, prefillDay }
 
                 <div>
                   <label className="font-body text-sm font-semibold mb-1 block">Guest Count</label>
-                  <input type="number" min="1" value={form.guest_count} onChange={e => set("guest_count", e.target.value)}
+                  <input type="number" min="1" max="90" value={form.guest_count} onChange={e => set("guest_count", e.target.value)}
                     className="w-full border border-border rounded-lg px-3 py-2.5 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary"
                     placeholder="e.g. 40" />
                 </div>
@@ -113,7 +113,7 @@ export default function EventWaitlistSignup({ onClose, prefillDate, prefillDay }
                   <label className="font-body text-sm font-semibold mb-1 block">Preferred Day</label>
                   <select value={form.preferred_day} onChange={e => set("preferred_day", e.target.value)}
                     className="w-full border border-border rounded-lg px-3 py-2.5 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary">
-                    {["Sunday", "Monday", "Tuesday", "Flexible"].map(d => <option key={d}>{d}</option>)}
+                    {["Tuesday", "Wednesday", "Flexible"].map(d => <option key={d}>{d}</option>)}
                   </select>
                 </div>
                 <div>
