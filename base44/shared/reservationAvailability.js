@@ -55,7 +55,8 @@ export function serviceWindowsForDay(dayOfWeek) {
 }
 
 // Dates the kitchen is closed entirely (no dining reservations): Thanksgiving
-// and the Friday after it, Christmas Eve, Christmas Day, and New Year's Day.
+// and the Friday after it, Christmas Eve, Christmas Day, and New Year's Day. Dec 31, 2026 is closed to
+// regular dining only: the ticketed New Year's Eve party is on that night.
 // Mirrors src/lib/holidayClosures.js.
 function thanksgivingOf(year) {
   const firstOfNov = new Date(year, 10, 1);
@@ -79,6 +80,7 @@ export function closedDatesFor(year) {
     `${year}-01-01`, // New Year's Day
     `${year}-12-24`, // Christmas Eve
     `${year}-12-25`, // Christmas Day
+    ...(year === 2026 ? ['2026-12-31'] : []), // New Year's Eve party, no regular dining
   ];
 }
 
