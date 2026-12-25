@@ -37,7 +37,9 @@ export default async function(req) {
       else { seen.add(email); if (!only_email || email === norm(only_email)) todo.push(i); }
     }
 
+    const report = (o) => db.ContactGroup.update(GROUP_ID, { description: JSON.stringify({ at: new Date().toISOString(), ...o }).slice(0, 1000) });
     if (mode !== 'send') {
+      await report({ dry_run: true, invites: invites.length, would_send: todo.length, skipped });
       return Response.json({ dry_run: true, invites: invites.length, would_send: todo.length, skipped, sample: todo[0] ? buildEmail(names.get(norm(todo[0].guest_email)), todo[0].invite_token) : null });
     }
 
@@ -56,6 +58,7 @@ export default async function(req) {
       }
     };
     for (let k = 0; k < todo.length; k += 4) await Promise.allSettled(todo.slice(k, k + 4).map(sendOne));
+    await report({ attempted: todo.length, sent, providers, skipped, errors });
     return Response.json({ success: true, attempted: todo.length, sent, providers, skipped, errors });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
