@@ -4,6 +4,6 @@
   "trigger": { "condition": null, "config": { "trigger_type": "scheduled", "schedule_mode": "one_time", "one_time_date": "2027-12-01T18:00:00Z" } },
   "definition": {
     "document": { "dsl": "1.0.0", "name": "one_time_nye_price_correction", "version": "1.0", "namespace": "base44" },
-    "do": [ { "run_function": { "call": "invoke_backend_function", "with": { "function_name": "sendNyePriceCorrection", "args": { "mode": "send", "only_email": "anthonyrwoods@jtapkitchen.com" } }, "then": "end", "x-base44": { "title": "Send price correction" } } } ]
+    "do": [ { "run_function": { "call": "invoke_backend_function", "with": { "function_name": "sendNyePriceCorrection", "args": { "mode": "send" } }, "then": "end", "x-base44": { "title": "Send price correction" } } } ]
   }
 }
