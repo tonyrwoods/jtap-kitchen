@@ -18,8 +18,10 @@ export async function sendSms({ to, body, accountSid, authToken, fromNumber, bas
     throw new Error('sendSms: missing required parameter');
   }
 
-  // Normalize to E.164-ish (strip spaces/dashes/parens), keep leading +
-  const cleanTo = '+' + to.replace(/[^\d]/g, '');
+  // Normalize to E.164-ish (strip spaces/dashes/parens), keep leading +.
+  // US numbers typed without a country code (10 digits) get a leading 1.
+  const digits = to.replace(/[^\d]/g, '');
+  const cleanTo = '+' + (digits.length === 10 ? '1' + digits : digits);
 
   // Honor STOP opt-outs recorded from inbound replies (Privacy Policy: "reply STOP to opt out").
   // Best-effort: a DB hiccup never blocks a transactional text. When a base44
