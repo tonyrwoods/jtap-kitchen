@@ -75,6 +75,11 @@ export default function MenuCartModal({
       toast.error("Your cart is empty");
       return;
     }
+    const missingChoice = selectedItems.find((i) => i.notes_prompt && !(notes[i.id] || "").trim());
+    if (missingChoice) {
+      toast.error(`${missingChoice.name}: ${missingChoice.notes_prompt}`);
+      return;
+    }
     setPlacing(true);
     try {
       const orderItems = selectedItems.map((i) => ({
@@ -204,7 +209,12 @@ export default function MenuCartModal({
                     </div>
                     <button onClick={() => onUpdateQty(item.id, 0)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors" aria-label="Remove item"><Trash2 className="w-4 h-4" /></button>
                   </div>
-                  <input className="w-full mt-2 border border-border rounded-lg px-2.5 py-1.5 text-xs bg-background font-body" placeholder="Notes (e.g. no onions, extra sauce)" value={notes[item.id] || ""} onChange={(e) => onUpdateNotes(item.id, e.target.value)} />
+                  {item.notes_prompt && (
+                    <label htmlFor={`item-notes-${item.id}`} className="block mt-2 font-body text-xs font-semibold text-foreground">
+                      {item.notes_prompt} *
+                    </label>
+                  )}
+                  <input id={`item-notes-${item.id}`} maxLength={200} className="w-full mt-2 border border-border rounded-lg px-2.5 py-1.5 text-xs bg-background font-body" placeholder={item.notes_prompt ? "Type your choices here" : "Notes (e.g. no onions, extra sauce)"} value={notes[item.id] || ""} onChange={(e) => onUpdateNotes(item.id, e.target.value)} />
                 </div>
               ))}
             </div>

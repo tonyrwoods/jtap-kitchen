@@ -38,7 +38,7 @@ export default function EventBookingWizard({ initialPackage, onPackageConsumed, 
   useEffect(() => {
     base44.entities.EventServiceProvider.filter({ is_active: true }, "name", 200).then(setTalent).catch(() => {});
     base44.entities.EventAddOn.filter({ is_active: true }, "name", 200).then(setAddons).catch(() => {});
-    base44.entities.MenuItem.list("-created_date", 200).then(setMenuItems).catch(() => {});
+    base44.entities.MenuItem.list("-created_date", 200).then((data) => setMenuItems(data.filter((i) => !i.available_until))).catch(() => {});
   }, []);
 
   // Prefill package from "Book This Package" CTA

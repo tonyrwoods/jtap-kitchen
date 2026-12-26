@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { authorizeReceptionist, unauthorized } from '../../shared/receptionistAuth.js';
+import { isMenuItemAvailable } from '../../shared/menuAvailability.js';
 import { SITE_CATEGORIES } from '../../shared/menuCategories.js';
 
 // AI receptionist tool: the live menu plus the restaurant's contact details.
@@ -18,7 +19,7 @@ export default async function (req) {
     ]);
 
     const settings = settingsList[0] || {};
-    const items = (menuPage?.items || menuPage || []).map((item) => ({
+    const items = (menuPage?.items || menuPage || []).filter((item) => isMenuItemAvailable(item)).map((item) => ({
       name: item.name,
       category: item.category,
       description: item.description || '',

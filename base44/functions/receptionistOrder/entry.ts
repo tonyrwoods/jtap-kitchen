@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { authorizeReceptionist, unauthorized, authDiagnostics } from '../../shared/receptionistAuth.js';
 import { enforceRateLimit } from '../../shared/rateLimit.js';
 import { onlineOrderingClosedNotice } from '../../shared/reservationAvailability.js';
+import { isMenuItemAvailable } from '../../shared/menuAvailability.js';
 
 // Order intake for the separate ordering page (jtapent.com/order).
 //
@@ -93,6 +94,9 @@ export default async function (req) {
       const matched = (item.menu_item_id && byId.get(item.menu_item_id))
         || byName.get(String(item.name || '').trim().toLowerCase())
         || null;
+      if (matched && !isMenuItemAvailable(matched)) {
+        return Response.json({ error: `${matched.name} is not available today` }, { status: 400 });
+      }
       const sentPrice = Number(item.unit_price);
       const unit_price = matched
         ? Math.round((Number(matched.price) || 0) * 100) / 100

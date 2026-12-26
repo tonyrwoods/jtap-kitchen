@@ -1,6 +1,23 @@
 {
   "name": "MenuItem",
   "properties": {
+    "available_from": {
+      "title": "Available From",
+      "type": "string",
+      "format": "date",
+      "description": "First day a limited-time item is offered. Leave blank for always."
+    },
+    "available_until": {
+      "title": "Available Until",
+      "type": "string",
+      "format": "date",
+      "description": "Last day a limited-time item is offered. Leave blank for always."
+    },
+    "notes_prompt": {
+      "title": "Required Choice Prompt",
+      "type": "string",
+      "description": "When set, the guest must answer this in the item's notes before ordering online (e.g. pick your toppings)."
+    },
     "category": {
       "enum": [
         "Brunch",

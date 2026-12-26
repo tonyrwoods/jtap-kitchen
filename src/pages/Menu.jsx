@@ -7,6 +7,7 @@ import MenuQRCode from "../components/MenuQRCode";
 import TapRoomSocietyQR from "../components/TapRoomSocietyQR";
 import MenuItemCard from "@/components/menu/MenuItemCard";
 import Tagline from "@/components/Tagline";
+import { isMenuItemAvailable } from "@/lib/menuAvailability";
 
 const CATEGORIES = [
   { key: "All", label: "Full Menu", icon: UtensilsCrossed },
@@ -97,7 +98,7 @@ export default function Menu() {
 
   useEffect(() => {
     base44.entities.MenuItem.list("created_date", 200).then((data) => {
-      const cleaned = data.filter(i => i && i.id && i.name);
+      const cleaned = data.filter(i => i && i.id && i.name && isMenuItemAvailable(i));
       cleaned.sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }));
       setItems(cleaned);
       setLoading(false);

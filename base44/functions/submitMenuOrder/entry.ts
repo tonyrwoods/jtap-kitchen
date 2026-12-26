@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { verifyTableBillToken } from '../../shared/tableBillToken.js';
 import { enforceRateLimit } from '../../shared/rateLimit.js';
 import { onlineOrderingClosedNotice } from '../../shared/reservationAvailability.js';
+import { isMenuItemAvailable } from '../../shared/menuAvailability.js';
 
 // Public endpoint: lets a guest place a menu order from the
 // Digital Menu (table QR for dine-in, or takeout). Creates an Order as the
@@ -97,6 +98,12 @@ export default async function (req) {
     for (const item of items) {
       const menuItem = menuMap.get(item.menu_item_id);
       if (!menuItem) continue;
+      if (!isMenuItemAvailable(menuItem)) {
+        return Response.json({ error: `${menuItem.name} is not available today. Please remove it from your order.` }, { status: 400 });
+      }
+      if (menuItem.notes_prompt && !String(item.notes || '').trim()) {
+        return Response.json({ error: `${menuItem.name}: ${menuItem.notes_prompt}` }, { status: 400 });
+      }
       orderItems.push({
         menu_item_id: menuItem.id,
         name: menuItem.name,

@@ -12,6 +12,7 @@ import LiquorMenuContent from "@/components/menu/LiquorMenuContent";
 import MenuItemCard from "@/components/menu/MenuItemCard";
 import TapRoomSocietyQR from "@/components/TapRoomSocietyQR";
 import Tagline from "@/components/Tagline";
+import { isMenuItemAvailable } from "@/lib/menuAvailability";
 
 const CATEGORIES = ["Brunch", "Brunch Sides", "Appetizers", "Salads & Sandwiches", "Entrees", "Lunch", "Lunch Sides", "Sides", "Desserts", "Beverages", "Drinks", "Sports Menu", "Happy Hour"];
 
@@ -98,7 +99,7 @@ export default function DigitalMenu() {
 
   useEffect(() => {
     base44.entities.MenuItem.list("category", 200).then(data => {
-      const sorted = [...data].sort((a, b) => {
+      const sorted = data.filter(i => isMenuItemAvailable(i)).sort((a, b) => {
         const ca = CATEGORIES.indexOf(a.category);
         const cb = CATEGORIES.indexOf(b.category);
         if (ca !== cb) return (ca === -1 ? 99 : ca) - (cb === -1 ? 99 : cb);
@@ -144,6 +145,8 @@ export default function DigitalMenu() {
     .filter(i => activeDietaryTags.length === 0 || activeDietaryTags.every(tag => i.dietary_tags?.includes(tag)))
     .filter(i => !searchQuery || (i.name || "").toLowerCase().includes(searchQuery.toLowerCase()) || (i.description || "").toLowerCase().includes(searchQuery.toLowerCase()))
     .sort((a, b) => {
+      // Limited-time deals lead the menu while they are running.
+      if (Boolean(a.available_until) !== Boolean(b.available_until)) return a.available_until ? -1 : 1;
       if (menuSort === "price") return (Number(a.price) || 0) - (Number(b.price) || 0);
       if (menuSort === "category") {
         const c = String(a.category || "").localeCompare(String(b.category || ""));
