@@ -17,7 +17,8 @@ const fmt = (iso) => (iso ? new Date(iso).toLocaleString("en-US", { dateStyle: "
 
 export default function SocialPostRow({ post, busy, onRetry, onCancel }) {
   const results = post.results || [];
-  const failed = results.some((r) => r.status === "failed") || (post.status === "draft" && results.length === 0);
+  const stuck = post.status === "publishing" && post.last_attempt_at && Date.now() - new Date(post.last_attempt_at).getTime() > 10 * 60 * 1000;
+  const failed = stuck || results.some((r) => r.status === "failed") || (post.status === "draft" && results.length === 0);
   const firstLine = post.title || (post.caption_instagram || post.caption_facebook || "").split("\n")[0];
   const copy = async () => {
     try { await navigator.clipboard.writeText(post.caption_instagram || post.caption_facebook || ""); toast.success("Caption copied"); }
