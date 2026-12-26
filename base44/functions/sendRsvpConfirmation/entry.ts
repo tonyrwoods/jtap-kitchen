@@ -29,6 +29,12 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: true });
     }
 
+    // The submit functions send this email directly and stamp the invite; this
+    // workflow run is only a fallback, so a guest never gets two emails.
+    if (invite.rsvp_confirmation_sent_at) {
+      return Response.json({ skipped: true, reason: 'already sent' });
+    }
+
     // Fetch the promotion for event details
     const promos = await base44.asServiceRole.entities.EventPromotion.filter({ id: invite.promotion_id });
     const promotion = promos[0];
@@ -41,6 +47,10 @@ Deno.serve(async (req) => {
       subject: `${promotion.price_per_guest > 0 && invite.rsvp_status === 'Attending' ? 'RSVP Received: Payment Needed' : 'RSVP Confirmed'} — ${promotion.title}`,
       body: buildConfirmationEmail(promotion, invite),
     });
+
+    await base44.asServiceRole.entities.EventInvite.update(invite.id, {
+      rsvp_confirmation_sent_at: new Date().toISOString(),
+    }).catch(() => {});
 
     return Response.json({ success: true, sent_to: invite.guest_email });
   } catch (error) {
@@ -65,7 +75,7 @@ function buildConfirmationEmail(promotion, invite) {
   const timeStr = formatTime(promotion.time);
 
   const statusMessages = {
-    'Attending': `We're thrilled you'll be joining us for <strong>${promotion.title}</strong>! ${promotion.price_per_guest > 0 ? `We have your RSVP for a party of ${invite.party_size || 1}. <strong>Your spot is confirmed once payment is received. Please call 901-213-8085 to arrange payment of $${Number(promotion.price_per_guest).toFixed(0)} per guest.</strong>` : `Your party of ${invite.party_size || 1} is confirmed.`}`,
+    'Attending': `We're thrilled you'll be joining us for <strong>${promotion.title}</strong>! ${promotion.price_per_guest > 0 ? `We have your RSVP for a party of ${invite.party_size || 1}. <strong>Your spot is confirmed once payment is received. Pay online at $${Number(promotion.price_per_guest).toFixed(0)} per guest: <a href="https://jtapkitchen.com/event-invite/${invite.invite_token}" style="color: #C89B4F;">Pay for your tickets</a>.</strong>` : `Your party of ${invite.party_size || 1} is confirmed.`}`,
     'Declined': `We're sorry you can't make it to <strong>${promotion.title}</strong>. Thank you for letting us know — we hope to see you at a future event!`,
     'Maybe': `Thanks for your response regarding <strong>${promotion.title}</strong>. We'll hold your spot for now — please let us know as soon as you can confirm.`,
   };

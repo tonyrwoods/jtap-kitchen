@@ -73,6 +73,10 @@
       "type": "string",
       "title": "RSVP Responded At (ISO)"
     },
+    "rsvp_confirmation_sent_at": {
+      "type": "string",
+      "title": "RSVP Confirmation Email Sent At (ISO)"
+    },
     "reminder_sent_at": {
       "type": "string",
       "title": "Reminder Sent At (ISO)"

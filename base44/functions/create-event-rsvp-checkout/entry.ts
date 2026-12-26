@@ -60,7 +60,7 @@ export default async function (req: Request) {
       return Response.json({ error: "This event does not require payment." }, { status: 400 });
     }
 
-    const returnUrl = `${appUrl}/event-announce/${encodeURIComponent(promotion.share_slug || "")}?paid=1`;
+    const inviteUrl = `${appUrl}/event-invite/${invite.invite_token}`;
 
     const session = await createStripeCheckoutSession({
       secretKey: stripeSecret,
@@ -74,8 +74,8 @@ export default async function (req: Request) {
         invite_id: inviteId,
         expected_cents: amountCents,
       },
-      successUrl: returnUrl,
-      cancelUrl: returnUrl,
+      successUrl: `${inviteUrl}?paid=1`,
+      cancelUrl: inviteUrl,
       customerEmail: invite.guest_email || null,
       clientReferenceId: `event_rsvp:${inviteId}`,
     });

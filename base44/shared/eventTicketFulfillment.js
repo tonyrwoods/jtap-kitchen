@@ -10,6 +10,18 @@ function fmtEventDate(dateStr) {
   return new Date(dateStr + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 }
 
+// "19:00" → "7:00 PM", so ticket emails read 7:00 PM – 1:00 AM.
+function fmtEventTime(time) {
+  if (!time) return "";
+  const parts = String(time).split(":");
+  const hour = parseInt(parts[0], 10);
+  if (Number.isNaN(hour)) return String(time);
+  const minute = parts[1] || "00";
+  const ampm = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour > 12 ? hour - 12 : hour === 0 ? 12 : hour;
+  return `${displayHour}:${minute} ${ampm}`;
+}
+
 export async function fulfillEventTicket(base44, db, reservationId) {
   const reservation = await db.entities.Reservation.get(reservationId);
   if (!reservation) throw new Error(`Reservation ${reservationId} not found`);
@@ -114,7 +126,7 @@ async function sendRsvpTicketConfirmationEmail(base44, invite, promotion, eventT
       <div style="background:#f5f3f0;border-radius:12px;padding:20px;margin:0 0 28px;">
         <p style="margin:0 0 8px;font-size:14px;"><strong>Event:</strong> ${esc(eventTitle)}</p>
         <p style="margin:0 0 8px;font-size:14px;"><strong>Date:</strong> ${fmtEventDate(promotion?.date || "")}</p>
-        <p style="margin:0 0 8px;font-size:14px;"><strong>Time:</strong> ${esc(promotion?.time || "")}${promotion?.end_time ? ` – ${esc(promotion.end_time)}` : ""}</p>
+        <p style="margin:0 0 8px;font-size:14px;"><strong>Time:</strong> ${esc(fmtEventTime(promotion?.time))}${promotion?.end_time ? ` – ${esc(fmtEventTime(promotion.end_time))}` : ""}</p>
         <p style="margin:0 0 8px;font-size:14px;"><strong>Tickets:</strong> ${partyLabel}</p>
         <p style="margin:0;font-size:14px;"><strong>Amount paid:</strong> $${Number(amountPaid).toFixed(2)}</p>
         <p style="margin:12px 0 0;font-size:13px;color:#777;font-family:monospace;"><strong>Confirmation #:</strong> ${confirmationNo}</p>

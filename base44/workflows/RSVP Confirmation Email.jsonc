@@ -1,6 +1,6 @@
 {
   "name": "RSVP Confirmation Email",
-  "description": "",
+  "description": "Fallback RSVP confirmation email: waits a minute so the RSVP submit function's own email lands first, then sends only if the guest was not emailed yet.",
   "trigger": {
     "condition": "${ ((.trigger.changed_fields | index(\"rsvp_responded_at\") != null) and (.trigger.data.rsvp_status == \"Attending\" or .trigger.data.rsvp_status == \"Declined\" or .trigger.data.rsvp_status == \"Maybe\")) }",
     "config": {
@@ -20,13 +20,32 @@
     },
     "do": [
       {
+        "wait_briefly": {
+          "wait": "PT1M",
+          "then": "run_function",
+          "x-base44": {
+            "title": "Wait a minute",
+            "description": "Gives the RSVP submit function's email time to send"
+          }
+        }
+      },
+      {
         "run_function": {
           "call": "invoke_backend_function",
           "with": {
             "function_name": "sendRsvpConfirmation",
-            "args": {}
+            "args": {
+              "event": {
+                "type": "update",
+                "data": "${ .trigger.data }"
+              }
+            }
           },
-          "then": "end"
+          "then": "end",
+          "x-base44": {
+            "title": "Send the RSVP confirmation email (fallback only)",
+            "description": "Skips if the guest was already emailed"
+          }
         }
       }
     ]

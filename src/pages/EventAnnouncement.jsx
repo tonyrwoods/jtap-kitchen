@@ -72,7 +72,6 @@ export default function EventAnnouncement() {
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [paying, setPaying] = useState(false);
-  const paidReturn = new URLSearchParams(window.location.search).get("paid") === "1";
 
   const payNow = async () => {
     if (!invite?.id) return;
@@ -322,7 +321,7 @@ export default function EventAnnouncement() {
         )}
 
         {/* RSVP Section */}
-        {paidReturn ? (
+        {invite?.payment_status === "Paid" ? (
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-card border border-border rounded-2xl p-8 text-center">
             <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 bg-green-100">
               <CheckCircle2 className="w-8 h-8 text-green-600" />

@@ -59,6 +59,12 @@ export default async function(req) {
 
     const size = rsvp_status === 'Attending' ? (parseInt(party_size) || 1) : 0;
 
+    // Tickets already paid: the party size is locked so the amount paid still
+    // matches the tickets. Staff handle changes by phone.
+    if (invite.payment_status === 'Paid' && rsvp_status === 'Attending' && size !== (invite.party_size || 1)) {
+      return Response.json({ error: 'Your tickets are already paid. To change your party size, please call 901-213-8085.' }, { status: 400 });
+    }
+
     // Reuse an existing invite for this email + promotion if one exists (allows
     // updating a response from the public link); otherwise create one as Pending.
     const existing = await base44.asServiceRole.entities.EventInvite.filter({
@@ -132,6 +138,9 @@ export default async function(req) {
         to: email,
         subject: `${promotion.price_per_guest > 0 && updated.rsvp_status === 'Attending' ? 'RSVP Received: Payment Needed' : 'RSVP Confirmed'} — ${promotion.title}`,
         body: buildConfirmationEmail(promotion, updated),
+      });
+      await base44.asServiceRole.entities.EventInvite.update(invite.id, {
+        rsvp_confirmation_sent_at: new Date().toISOString(),
       });
     } catch (err) {
       await notifyAdmins(base44, {
