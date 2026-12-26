@@ -12,7 +12,7 @@ import LiquorMenuContent from "@/components/menu/LiquorMenuContent";
 import MenuItemCard from "@/components/menu/MenuItemCard";
 import TapRoomSocietyQR from "@/components/TapRoomSocietyQR";
 import Tagline from "@/components/Tagline";
-import { isMenuItemAvailable } from "@/lib/menuAvailability";
+import { isMenuItemAvailable, isMenuItemComingSoon, menuItemStartLabel } from "@/lib/menuAvailability";
 
 const CATEGORIES = ["Brunch", "Brunch Sides", "Appetizers", "Salads & Sandwiches", "Entrees", "Lunch", "Lunch Sides", "Sides", "Desserts", "Beverages", "Drinks", "Sports Menu", "Happy Hour"];
 
@@ -30,7 +30,11 @@ const FALLBACK_IMAGES = {
 };
 
 function MenuCard({ item, qty, onAdd, onRemove }) {
-  const footer = qty > 0 ? (
+  const footer = isMenuItemComingSoon(item) ? (
+    <p className="w-full py-2.5 rounded-full border border-primary/40 bg-primary/5 text-primary text-center font-body text-sm font-semibold">
+      Order starting {menuItemStartLabel(item)}
+    </p>
+  ) : qty > 0 ? (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
         <button onClick={onRemove} className="w-8 h-8 rounded-full bg-muted hover:bg-muted/70 flex items-center justify-center" aria-label="Decrease quantity">
@@ -88,7 +92,7 @@ export default function DigitalMenu() {
       const qrCanvas = qrRef.current ? qrRef.current.querySelector("canvas") : null;
       const qrDataUrl = qrCanvas ? qrCanvas.toDataURL("image/png") : null;
       const { generateMenuPdf } = await import("@/lib/menuPdf");
-      await generateMenuPdf(items, liquor, qrDataUrl);
+      await generateMenuPdf(items.filter(i => isMenuItemAvailable(i)), liquor, qrDataUrl);
     } finally {
       setPrinting(false);
     }
@@ -99,7 +103,7 @@ export default function DigitalMenu() {
 
   useEffect(() => {
     base44.entities.MenuItem.list("category", 200).then(data => {
-      const sorted = data.filter(i => isMenuItemAvailable(i)).sort((a, b) => {
+      const sorted = data.filter(i => isMenuItemAvailable(i) || isMenuItemComingSoon(i)).sort((a, b) => {
         const ca = CATEGORIES.indexOf(a.category);
         const cb = CATEGORIES.indexOf(b.category);
         if (ca !== cb) return (ca === -1 ? 99 : ca) - (cb === -1 ? 99 : cb);

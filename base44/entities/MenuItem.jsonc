@@ -13,6 +13,11 @@
       "format": "date",
       "description": "Last day a limited-time item is offered. Leave blank for always."
     },
+    "show_coming_soon": {
+      "title": "Show as Coming Soon",
+      "type": "boolean",
+      "description": "Show this limited-time item on the menu as Coming Soon (not orderable) before its Available From date."
+    },
     "notes_prompt": {
       "title": "Required Choice Prompt",
       "type": "string",

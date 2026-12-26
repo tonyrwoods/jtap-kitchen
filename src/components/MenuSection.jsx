@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Link } from "react-router-dom";
 import MenuItemCard from "@/components/menu/MenuItemCard";
-import { isMenuItemAvailable } from "@/lib/menuAvailability";
+import { isMenuItemAvailable, isMenuItemComingSoon } from "@/lib/menuAvailability";
 
 const CATEGORIES = ["All", "Appetizers", "Salads & Sandwiches", "Entrees", "Sides", "Desserts"];
 
@@ -21,7 +21,7 @@ export default function MenuSection() {
   }, []);
 
   const allFiltered = items
-    .filter(item => item && item.id && item.name && isMenuItemAvailable(item))
+    .filter(item => item && item.id && item.name && (isMenuItemAvailable(item) || isMenuItemComingSoon(item)))
     .filter(activeCategory === "All" ? () => true : (item) => item.category === activeCategory);
 
   // On homepage, show featured items first, cap at 8

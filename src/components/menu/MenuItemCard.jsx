@@ -1,4 +1,5 @@
 import { Leaf, Flame, Wheat, Nut, UtensilsCrossed, Sparkles } from "lucide-react";
+import { isMenuItemComingSoon } from "@/lib/menuAvailability";
 
 const DIETARY_STYLES = {
   Vegetarian: { icon: Leaf, classes: "bg-green-50 text-green-700 border-green-200" },
@@ -64,7 +65,13 @@ export default function MenuItemCard({ item, footer, className = "" }) {
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/55 to-transparent" />
 
-        {item.is_featured && (
+        {isMenuItemComingSoon(item) && (
+          <span className="absolute left-3 top-3 rounded-full bg-destructive px-3.5 py-1.5 font-body text-xs font-bold uppercase tracking-[0.12em] text-destructive-foreground shadow-md">
+            Coming Soon
+          </span>
+        )}
+
+        {item.is_featured && !isMenuItemComingSoon(item) && (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 font-body text-[10px] font-bold uppercase tracking-[0.12em] text-primary-foreground shadow-sm">
             <Sparkles className="h-3 w-3" />
             Chef's Pick
