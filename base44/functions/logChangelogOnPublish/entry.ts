@@ -43,7 +43,8 @@ export default async function (req) {
       details:
         'Auto-logged by the "Log Changelog on Publish" workflow each time the app is published from the builder. Add a descriptive manual entry for the specific changes included in this release.',
       entry_date: dateStr,
-      is_published: true,
+      // Kept for admins only; guests should not see publish logs on What's New.
+      is_published: false,
     });
 
     return Response.json({ success: true });
