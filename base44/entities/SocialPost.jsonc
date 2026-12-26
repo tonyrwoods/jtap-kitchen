@@ -1,0 +1,136 @@
+{
+  "name": "SocialPost",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Internal Title",
+      "description": "Short name for the post history, e.g. 'Lamb Medallions launch'"
+    },
+    "image_url": {
+      "type": "string",
+      "title": "Image URL (public)"
+    },
+    "caption_instagram": {
+      "type": "string",
+      "title": "Instagram Caption",
+      "maxLength": 2200
+    },
+    "caption_facebook": {
+      "type": "string",
+      "title": "Facebook Caption",
+      "maxLength": 5000
+    },
+    "caption_linkedin": {
+      "type": "string",
+      "title": "LinkedIn Caption",
+      "maxLength": 3000
+    },
+    "targets": {
+      "type": "array",
+      "title": "Platforms",
+      "items": {
+        "type": "string",
+        "enum": [
+          "instagram",
+          "facebook",
+          "linkedin"
+        ]
+      }
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+        "draft",
+        "scheduled",
+        "publishing",
+        "posted",
+        "partial",
+        "failed",
+        "cancelled"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "green",
+        "yellow",
+        "red",
+        "gray"
+      ],
+      "default": "draft"
+    },
+    "scheduled_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Scheduled For (UTC)"
+    },
+    "results": {
+      "type": "array",
+      "title": "Results per Platform",
+      "items": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "posted",
+              "failed"
+            ]
+          },
+          "platform_post_id": {
+            "type": "string"
+          },
+          "permalink": {
+            "type": "string"
+          },
+          "error_message": {
+            "type": "string"
+          },
+          "posted_at": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "last_attempt_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Last Attempt"
+    },
+    "posted_by_email": {
+      "type": "string",
+      "title": "Posted By"
+    }
+  },
+  "required": [
+    "image_url",
+    "targets"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -150,3 +150,33 @@ export async function postToLinkedIn(accessToken, text) {
   if (!postRes.ok || !result.id) throw new Error(`LinkedIn post failed: ${JSON.stringify(result)}`);
   return result.id;
 }
+
+// Best-effort permalink for a published Instagram media id. Returns '' on failure.
+export async function getInstagramPermalink(accessToken, mediaId) {
+  try {
+    const res = await fetch(`https://graph.instagram.com/v25.0/${mediaId}?fields=permalink&access_token=${accessToken}`, { signal: AbortSignal.timeout(10000) });
+    const j = await res.json();
+    return j.permalink || '';
+  } catch (_) {
+    return '';
+  }
+}
+
+// Returns true only when Instagram clearly reports the daily API publishing
+// quota as used up. Any other answer (or an error) returns false so a quota
+// lookup problem never blocks a post on its own.
+export async function instagramQuotaReached(accessToken) {
+  try {
+    const meRes = await fetch(`https://graph.instagram.com/me?fields=id&access_token=${accessToken}`, { signal: AbortSignal.timeout(10000) });
+    const me = await meRes.json();
+    if (!me.id) return false;
+    const res = await fetch(`https://graph.instagram.com/v25.0/${me.id}/content_publishing_limit?fields=quota_usage,config&access_token=${accessToken}`, { signal: AbortSignal.timeout(10000) });
+    const j = await res.json();
+    const row = (j.data || [])[0];
+    const used = Number(row?.quota_usage);
+    const total = Number(row?.config?.quota_total);
+    return Number.isFinite(used) && Number.isFinite(total) && total > 0 && used >= total;
+  } catch (_) {
+    return false;
+  }
+}
