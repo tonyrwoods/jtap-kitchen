@@ -1,5 +1,5 @@
 import { postToInstagram, postToFacebook, postToLinkedIn, getInstagramPermalink, instagramQuotaReached } from './socialPublish.js';
-import { escapeHtml } from './escapeHtml.js';
+import { esc as escapeHtml } from './escapeHtml.js';
 
 const LABELS = { instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn' };
 
