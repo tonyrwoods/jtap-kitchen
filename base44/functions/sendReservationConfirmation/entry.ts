@@ -172,6 +172,43 @@ Deno.serve(async (req) => {
       return Response.json({ sent: true, email: reservation.email, type: 'rsvp_confirm' });
     }
 
+    // Deposit / guarantee section: show what was paid, or link to the guest's
+    // reservation page to make the Reservation Guarantee payment.
+    const settingsRows = await base44.asServiceRole.entities.AppSettings.list();
+    const st = settingsRows[0] || {};
+    const depositPaid = reservation.deposit_status === 'Paid';
+    const paidAmount = Number(reservation.amount_paid) || 0;
+    const recordedDue = Number(reservation.deposit_amount) || 0;
+    const perGuest = Number(st.reservation_deposit_amount) || 10;
+    const minParty = Number(st.reservation_deposit_min_party_size) || 4;
+    const partySize = Number(reservation.party_size) || 0;
+    const guaranteeApplies = st.reservation_deposit_enabled === true && partySize >= minParty;
+    const reserveUrl = reservation.confirm_token ? `${origin}/reserve/${reservation.confirm_token}` : null;
+    const money = (n) => `$${Number(n).toFixed(2)}`;
+    let depositHtml = '';
+    if (!isEventBooking && depositPaid) {
+      const paid = paidAmount || recordedDue;
+      if (paid > 0) {
+        depositHtml = `<div style="background:#f0f7f0;border:1px solid #cfe3cf;border-radius:10px;padding:18px 20px;margin:20px 0;">
+          <p style="margin:0 0 4px;font-size:12px;color:#5a7a5a;text-transform:uppercase;letter-spacing:1px;">Reservation Deposit</p>
+          <p style="margin:0;font-size:16px;font-weight:bold;color:#1a1a1a;">Deposit paid: ${money(paid)}</p>
+        </div>`;
+      }
+    } else if (!isEventBooking && recordedDue > 0 && reserveUrl) {
+      depositHtml = `<div style="background:#f5f0e6;border:1px solid #C89B4F;border-radius:10px;padding:22px;margin:24px 0;text-align:center;">
+        <p style="margin:0 0 6px;font-size:15px;font-weight:bold;color:#1a1a1a;">Reservation Payment Due</p>
+        <p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#666;">The amount due for your reservation is <strong>${money(recordedDue)}</strong>.</p>
+        <a href="${reserveUrl}" style="display:inline-block;background:#C89B4F;color:#fff;text-decoration:none;padding:12px 32px;border-radius:50px;font-family:Inter,sans-serif;font-size:14px;font-weight:600;">Pay ${money(recordedDue)} &rarr;</a>
+      </div>`;
+    } else if (!isEventBooking && guaranteeApplies && reserveUrl) {
+      const guarantee = Math.round(perGuest * partySize * 100) / 100;
+      depositHtml = `<div style="background:#f5f0e6;border:1px solid #C89B4F;border-radius:10px;padding:22px;margin:24px 0;text-align:center;">
+        <p style="margin:0 0 6px;font-size:15px;font-weight:bold;color:#1a1a1a;">Guarantee Your Reservation</p>
+        <p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#666;">Your table is confirmed. Add a refundable ${money(guarantee)} guarantee deposit (${money(perGuest)} per guest for ${partySize} guests) to guarantee it.</p>
+        <a href="${reserveUrl}" style="display:inline-block;background:#C89B4F;color:#fff;text-decoration:none;padding:12px 32px;border-radius:50px;font-family:Inter,sans-serif;font-size:14px;font-weight:600;">Make Reservation Guarantee Payment &rarr;</a>
+      </div>`;
+    }
+
     // Event bookings or legacy reservations: original confirmation email
     const subject = isEventBooking
       ? `Event Booking Confirmation - ${reservation.date}`
@@ -209,6 +246,7 @@ Deno.serve(async (req) => {
                 <p style="margin: 0; font-size: 14px; font-style: italic;">${esc(reservation.special_requests)}</p>
               </div>` : ''}
           </div>
+          ${depositHtml}
           ${bringFriendUrl ? `
           <div style="background:#f5f0e6;border:1px solid #C89B4F;border-radius:10px;padding:22px;margin:24px 0;text-align:center;">
             <p style="margin:0 0 6px;font-size:15px;font-weight:bold;color:#1a1a1a;">Bring a Friend 🍽️</p>

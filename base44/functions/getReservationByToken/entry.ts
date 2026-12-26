@@ -16,7 +16,29 @@ export default async function (req) {
     if (reservations[0]) {
       const reservation = reservations[0];
       const companions = await base44.asServiceRole.entities.ReservationInvite.filter({ reservation_id: reservation.id });
-      return Response.json({ mode: 'holder', reservation, companions });
+
+      // Deposit / guarantee payment info for the guest's reservation page.
+      const settingsRows = await base44.asServiceRole.entities.AppSettings.list();
+      const st = settingsRows[0] || {};
+      const perGuest = Number(st.reservation_deposit_amount) || 10;
+      const minParty = Number(st.reservation_deposit_min_party_size) || 4;
+      const partySize = Number(reservation.party_size) || 0;
+      const paid = reservation.deposit_status === 'Paid';
+      const paidAmount = Number(reservation.amount_paid) || 0;
+      const recordedDue = Number(reservation.deposit_amount) || 0;
+      const largePartyFee = Number(reservation.large_party_fee) || 0;
+      const guaranteeApplies = st.reservation_deposit_enabled === true && partySize >= minParty;
+      const deposit = {
+        paid,
+        paidAmount: paid ? (paidAmount || recordedDue) : 0,
+        amountDue: paid ? 0 : recordedDue,
+        largePartyFee,
+        perGuest,
+        guaranteeApplies,
+        guaranteeAmount: guaranteeApplies ? Math.round(perGuest * partySize * 100) / 100 : 0,
+      };
+
+      return Response.json({ mode: 'holder', reservation, companions, deposit });
     }
 
     // Try companion (invite_token)
