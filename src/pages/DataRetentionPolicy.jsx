@@ -340,8 +340,8 @@ export default function DataRetentionPolicy() {
             </p>
             <p className="text-muted-foreground">
               JTAP Kitchen<br />
-              505 S Main St<br />
-              Memphis, TN 38103
+              3397 Summer Ave<br />
+              Memphis, TN 38122
             </p>
           </div>
         </motion.div>
