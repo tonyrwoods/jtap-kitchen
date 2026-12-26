@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
               <p style="color: #999; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 6px;">Resolution Summary</p>
               <p style="font-size: 14px; color: #444; line-height: 1.6; margin: 0;">${escapeHtml(resolution)}</p>
             </div>
-            <p style="color: #666; font-size: 14px;">If you have further questions, contact us at <a href="mailto:info@jtapkitchen.com" style="color: #c89b4f;">info@jtapkitchen.com</a> or call <strong>901-233-4060</strong>.</p>
+            <p style="color: #666; font-size: 14px;">If you have further questions, contact us at <a href="mailto:info@jtapkitchen.com" style="color: #c89b4f;">info@jtapkitchen.com</a> or call <strong>901-213-8085</strong>.</p>
           </div>
           <div style="padding: 24px 32px; background-color: #1a1a1a; text-align: center;">
             <p style="color: #666; font-size: 12px; margin: 0;">© ${new Date().getFullYear()} JTAP Kitchen · Memphis, TN</p>

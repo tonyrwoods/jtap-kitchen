@@ -340,8 +340,8 @@ export default function ReservationChat() {
                   <Mail className="w-3 h-3" /> Contact Us
                 </Link>
                 <span style={{ color: "rgba(255,255,255,0.1)" }}>·</span>
-                <a href="tel:9012334060" className="flex items-center gap-1 hover:opacity-60 transition-opacity">
-                  <Phone className="w-3 h-3" /> 901-233-4060
+                <a href="tel:9012138085" className="flex items-center gap-1 hover:opacity-60 transition-opacity">
+                  <Phone className="w-3 h-3" /> 901-213-8085
                 </a>
                 <span style={{ color: "rgba(255,255,255,0.1)" }}>·</span>
                 <Link to="/support" className="flex items-center gap-1 hover:opacity-60 transition-opacity">

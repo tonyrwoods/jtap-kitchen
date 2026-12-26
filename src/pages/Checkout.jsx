@@ -32,7 +32,7 @@ function ReceiptView({ invoice, onClose, onPrint }) {
         <div id="receipt-print" className="p-6 font-mono text-xs text-gray-800">
           <div className="text-center mb-4">
             <p className="font-sans font-bold text-lg tracking-widest text-gray-900">JTAP KITCHEN</p>
-            <p className="text-gray-500 text-[10px]">Memphis, TN · 901-233-4060</p>
+            <p className="text-gray-500 text-[10px]">Memphis, TN · 901-213-8085</p>
             <div className="border-t border-dashed border-gray-300 my-3" />
             <p className="font-sans font-semibold text-sm">RECEIPT</p>
             <p className="text-gray-500">{invoice.receipt_number}</p>

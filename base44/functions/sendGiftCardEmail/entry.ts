@@ -49,13 +49,13 @@ Your Voucher Code: ${card.code}
 ${card.message ? `\nPersonal Message:\n"${card.message}"\n` : ''}
 
 How to Redeem:
-1. Visit JTAP Kitchen or call (901) 233-4060
+1. Visit JTAP Kitchen or call (901) 213-8085
 2. Mention your voucher code at booking or payment
 3. Your gift card balance will be applied to your bill
 
 Gift cards are valid for 12 months from purchase and can be used for dining experiences, events, or gift card balances.
 
-Questions? Contact us at info@jtapkitchen.com or call (901) 233-4060.
+Questions? Contact us at info@jtapkitchen.com or call (901) 213-8085.
 
 Best regards,
 JTAP Kitchen Team

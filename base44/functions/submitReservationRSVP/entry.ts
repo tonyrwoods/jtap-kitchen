@@ -51,7 +51,7 @@ export default async function (req) {
         <p style="margin:0 0 8px;font-size:14px;"><strong>Time:</strong> ${esc(reservation.time)}</p>
         <p style="margin:0;font-size:14px;"><strong>Party size:</strong> ${reservation.party_size} guest${reservation.party_size !== 1 ? 's' : ''}</p>
       </div>
-      <p style="color:#999;font-size:12px;line-height:1.6;margin:0;border-top:1px solid #eee;padding-top:16px;">JTAP Kitchen &middot; Memphis, TN &middot; info@jtapkitchen.com &middot; 901-233-4060</p>
+      <p style="color:#999;font-size:12px;line-height:1.6;margin:0;border-top:1px solid #eee;padding-top:16px;">JTAP Kitchen &middot; Memphis, TN &middot; info@jtapkitchen.com &middot; 901-213-8085</p>
     </div>
   </div>
 </body></html>`;

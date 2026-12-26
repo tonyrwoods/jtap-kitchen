@@ -336,7 +336,7 @@ export default function DataRetentionPolicy() {
               privacy@jtapkitchen.com
             </a>
             <p className="text-muted-foreground">
-              (901) 233-4060
+              (901) 213-8085
             </p>
             <p className="text-muted-foreground">
               JTAP Kitchen<br />

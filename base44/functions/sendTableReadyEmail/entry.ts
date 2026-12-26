@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
           <p style="font-size: 16px; color: #C89B4F;"><strong>Please proceed to the host stand.</strong></p>
           <p>We look forward to serving you!</p>
           <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
-          <p style="font-size: 12px; color: #999;">JTAP Kitchen | Memphis, TN | 901-233-4060</p>
+          <p style="font-size: 12px; color: #999;">JTAP Kitchen | Memphis, TN | 901-213-8085</p>
         </div>
       `
     });

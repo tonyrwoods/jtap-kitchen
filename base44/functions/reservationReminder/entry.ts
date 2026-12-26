@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     <div style="text-align:center;margin:24px 0;">
       <a href="${rsvpUrl}" style="display:inline-block;background:#C89B4F;color:#fff;text-decoration:none;padding:14px 40px;border-radius:50px;font-family:Inter,sans-serif;font-size:15px;font-weight:600;">Confirm Your Reservation &rarr;</a>
     </div>
-    <p style="margin:0;font-size:13px;color:#888;">Can't make it? You can cancel through the link above. Call us at <strong>901-233-4060</strong> if you have questions.</p>
+    <p style="margin:0;font-size:13px;color:#888;">Can't make it? You can cancel through the link above. Call us at <strong>901-213-8085</strong> if you have questions.</p>
   </div>
   <div style="padding:20px 32px;background:#1a1a1a;text-align:center;">
     <p style="color:#555;font-size:12px;margin:0;">JTAP Kitchen · Memphis, TN</p>
@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
           </table>
         </div>
         <p style="margin:24px 0 0;font-size:13px;color:#888;">
-          Need to make changes? Please contact us at <a href="mailto:info@jtapkitchen.com" style="color:#c89b4f;">info@jtapkitchen.com</a> or call <strong>901-233-4060</strong>.
+          Need to make changes? Please contact us at <a href="mailto:info@jtapkitchen.com" style="color:#c89b4f;">info@jtapkitchen.com</a> or call <strong>901-213-8085</strong>.
         </p>
       </div>
       <div style="padding:20px 32px;background:#1a1a1a;text-align:center;">
