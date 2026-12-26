@@ -2,10 +2,20 @@
   "name": "Publish Scheduled Social Posts",
   "description": "Every 5 minutes, publishes Social Posts (Admin \u2192 Marketing \u2192 Social Posts) whose scheduled time has passed to Instagram, Facebook and LinkedIn, and emails admins the result.",
   "trigger": {
+    "condition": null,
     "config": {
       "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
       "cron_expression": "*/5 * * * *",
-      "timezone": "America/Chicago"
+      "one_time_date": null,
+      "timezone": "America/Chicago",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
     }
   },
   "definition": {
