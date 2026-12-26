@@ -30,7 +30,7 @@ export default function UpcomingEventsStrip() {
       .then(([eventData, promoData]) => {
         const events = (Array.isArray(eventData) ? eventData : eventData.items || []).filter((e) => e.date >= today);
         const promos = (Array.isArray(promoData) ? promoData : promoData.items || [])
-          .filter((p) => p.date >= today && p.share_slug)
+          .filter((p) => p.date >= today && p.share_slug && (!p.rsvp_deadline || p.rsvp_deadline >= today))
           .map((p) => ({
             id: `p-${p.id}`,
             title: p.title,

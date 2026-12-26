@@ -123,7 +123,7 @@ export default function EventCalendarPage() {
               url: "/events",
             })),
           ...promos
-            .filter((p) => p.date && p.date >= today)
+            .filter((p) => p.date && p.date >= today && (!p.rsvp_deadline || p.rsvp_deadline >= today))
             .map((p) => ({
               id: `p-${p.id}`,
               kind: "promo",

@@ -138,7 +138,7 @@ export default function Events() {
       base44.entities.EventPromotion.filter({ is_active: true }, "date", 100),
     ]).then(([page, promoData]) => {
       const promos = (Array.isArray(promoData) ? promoData : promoData.items || [])
-        .filter((p) => p.date && p.date >= today && p.share_slug)
+        .filter((p) => p.date && p.date >= today && p.share_slug && (!p.rsvp_deadline || p.rsvp_deadline >= today))
         .map((p) => ({
           id: `p-${p.id}`,
           title: p.title,
