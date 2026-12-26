@@ -1,0 +1,35 @@
+{
+  "name": "Publish Scheduled Social Posts",
+  "description": "Every 5 minutes, publishes Social Posts (Admin \u2192 Marketing \u2192 Social Posts) whose scheduled time has passed to Instagram, Facebook and LinkedIn, and emails admins the result.",
+  "trigger": {
+    "config": {
+      "trigger_type": "scheduled",
+      "cron_expression": "*/5 * * * *",
+      "timezone": "America/Chicago"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "publish_scheduled_social_posts",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "publish_due_posts": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "runScheduledSocialPosts",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Publish due social posts",
+            "description": "Instagram, Facebook, LinkedIn"
+          }
+        }
+      }
+    ]
+  }
+}
