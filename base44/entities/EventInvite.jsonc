@@ -81,6 +81,32 @@
       "type": "string",
       "title": "Google Calendar Event ID"
     },
+    "payment_status": {
+      "type": "string",
+      "title": "Ticket Payment Status",
+      "enum": [
+        "Unpaid",
+        "Paid"
+      ],
+      "enumColors": [
+        "gray",
+        "green"
+      ],
+      "default": "Unpaid"
+    },
+    "amount_paid": {
+      "type": "number",
+      "title": "Amount Paid (USD)",
+      "default": 0
+    },
+    "stripe_payment_id": {
+      "type": "string",
+      "title": "Stripe Payment ID"
+    },
+    "paid_at": {
+      "type": "string",
+      "title": "Paid At (ISO)"
+    },
     "description": {
       "type": "string",
       "title": "Description",

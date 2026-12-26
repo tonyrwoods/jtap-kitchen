@@ -12,7 +12,7 @@ import { sendEventDepositEmail } from "../../shared/sendEventDepositEmail.js";
 import { notifyLargePartyApproval } from "../../shared/largePartyApproval.js";
 import { postLedgerPayment, paymentEntry, sendBanquetReceipt } from "../../shared/banquetPayments.js";
 import { fulfillTakeoutOrder, fulfillTablePayment } from "../../shared/orderPaymentFulfillment.js";
-import { fulfillEventTicket } from "../../shared/eventTicketFulfillment.js";
+import { fulfillEventTicket, fulfillEventRsvpTicket } from "../../shared/eventTicketFulfillment.js";
 
 function resolveAppUrl(req) {
   return req.headers.get("x-base44-app-url") || Deno.env.get("APP_URL") || "";
@@ -143,7 +143,7 @@ export default async function(req) {
 
     // This app's own checkouts (takeout, pay-at-table, gift cards) tag their sessions
     // with metadata.kind so they route here instead of the deposit branches.
-    if (meta.kind === "takeout_order" || meta.kind === "table_payment" || meta.kind === "event_ticket" || meta.kind === "gift_card") {
+    if (meta.kind === "takeout_order" || meta.kind === "table_payment" || meta.kind === "event_ticket" || meta.kind === "event_rsvp_ticket" || meta.kind === "gift_card") {
       const expectedCents = Number(meta.expected_cents) || 0;
       if (Number(session.amount_total) !== expectedCents) {
         console.error("stripe-event-deposit-webhook: amount mismatch", { kind: meta.kind, charged: session.amount_total, expected: expectedCents });
@@ -227,6 +227,23 @@ export default async function(req) {
           summary: result.applied
             ? `Event ticket paid — the booking was confirmed and the guest emailed.`
             : "This event booking was already settled, so nothing changed.",
+        });
+        return Response.json({ received: true });
+      }
+
+      if (meta.kind === "event_rsvp_ticket") {
+        const inviteId = String(meta.invite_id || "");
+        const result = await fulfillEventRsvpTicket(base44, db, inviteId, paymentId);
+        await logEvent(db, {
+          event_type: event.type,
+          event_id: event.id || "",
+          status: result.applied ? "Processed" : "Ignored",
+          reference_type: "Unknown",
+          reference_id: inviteId,
+          amount: paidTotal,
+          summary: result.applied
+            ? `Event RSVP ticket paid — the guest's tickets were confirmed and emailed.`
+            : "This event RSVP was already paid, so nothing changed.",
         });
         return Response.json({ received: true });
       }

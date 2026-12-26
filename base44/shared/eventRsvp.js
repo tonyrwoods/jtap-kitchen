@@ -83,7 +83,7 @@ export function buildConfirmationEmail(promotion, invite) {
   const timeStr = formatTime(promotion.time);
 
   const statusMessages = {
-    'Attending': `We're thrilled you'll be joining us for <strong>${escapeHtml(promotion.title)}</strong>! ${promotion.price_per_guest > 0 ? `We have your RSVP for a party of ${invite.party_size || 1}. <strong>Your spot is confirmed once payment is received. Please call 901-213-8085 to arrange payment of $${Number(promotion.price_per_guest).toFixed(0)} per guest.</strong>` : `Your party of ${invite.party_size || 1} is confirmed.`}`,
+    'Attending': `We're thrilled you'll be joining us for <strong>${escapeHtml(promotion.title)}</strong>! ${promotion.price_per_guest > 0 ? `We have your RSVP for a party of ${invite.party_size || 1}. <strong>Your spot is confirmed once payment is received. Pay online at $${Number(promotion.price_per_guest).toFixed(0)} per guest: <a href="https://jtapkitchen.com/event-invite/${invite.invite_token}" style="color: #C89B4F;">Pay for your tickets</a>.</strong>` : `Your party of ${invite.party_size || 1} is confirmed.`}`,
     'Declined': `We're sorry you can't make it to <strong>${escapeHtml(promotion.title)}</strong>. Thank you for letting us know — we hope to see you at a future event!`,
     'Maybe': `Thanks for your response regarding <strong>${escapeHtml(promotion.title)}</strong>. We'll hold your spot for now — please let us know as soon as you can confirm.`,
   };

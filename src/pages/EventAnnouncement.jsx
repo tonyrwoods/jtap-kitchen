@@ -71,6 +71,24 @@ export default function EventAnnouncement() {
   const [submitted, setSubmitted] = useState(false);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
+  const [paying, setPaying] = useState(false);
+  const paidReturn = new URLSearchParams(window.location.search).get("paid") === "1";
+
+  const payNow = async () => {
+    if (!invite?.id) return;
+    setPaying(true);
+    try {
+      const res = await base44.functions.invoke("create-event-rsvp-checkout", { invite_id: invite.id });
+      if (res.data?.redirectUrl) {
+        window.location.href = res.data.redirectUrl;
+        return;
+      }
+      toast.error(res.data?.error || "Could not start payment");
+    } catch {
+      toast.error("Could not start payment");
+    }
+    setPaying(false);
+  };
 
   useEffect(() => {
     if (token) {
@@ -304,7 +322,23 @@ export default function EventAnnouncement() {
         )}
 
         {/* RSVP Section */}
-        {submitted ? (
+        {paidReturn ? (
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-card border border-border rounded-2xl p-8 text-center">
+            <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 bg-green-100">
+              <CheckCircle2 className="w-8 h-8 text-green-600" />
+            </div>
+            <h2 className="font-heading text-2xl font-bold mb-2">Payment Received — You're In!</h2>
+            <p className="font-body text-muted-foreground mb-4">
+              Thank you! Your tickets for <strong>{promo.title}</strong> are confirmed, and a confirmation email is on its way.
+            </p>
+            <button
+              onClick={() => downloadIcs(`${promo.title}.ics`, buildEventIcs(promo))}
+              className="px-6 py-2.5 bg-primary/10 border border-primary/30 text-primary rounded-full font-body text-sm font-medium hover:bg-primary/15 inline-flex items-center gap-2 justify-center"
+            >
+              <CalendarPlus className="w-4 h-4" /> Add to Calendar
+            </button>
+          </motion.div>
+        ) : submitted ? (
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-card border border-border rounded-2xl p-8 text-center">
             <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${invite?.rsvp_status === "Waitlisted" ? "bg-amber-100" : "bg-green-100"}`}>
               {invite?.rsvp_status === "Waitlisted"
@@ -317,12 +351,29 @@ export default function EventAnnouncement() {
             <p className="font-body text-muted-foreground mb-4">
               {invite?.rsvp_status === "Attending"
                 ? promo.price_per_guest > 0
-                  ? `We have your RSVP for a party of ${invite?.party_size || 1}. Your spot is confirmed once payment is received. Please call 901-213-8085 to arrange payment.`
+                  ? invite?.payment_status === "Paid"
+                    ? `Payment received — your tickets for a party of ${invite?.party_size || 1} are confirmed.`
+                    : `We have your RSVP for a party of ${invite?.party_size || 1}. Pay now to confirm your spot.`
                   : `See you at ${promo.title}! ${invite?.party_size > 1 ? `Party of ${invite.party_size}.` : ""}`
                 : invite?.rsvp_status === "Waitlisted"
                   ? `This event is at capacity. You're on the waitlist for ${promo.title} (party of ${invite?.party_size || 1}). If a spot opens up, we'll automatically confirm you and email you.`
                   : `Your response (${invite?.rsvp_status}) has been recorded.`}
             </p>
+            {invite?.rsvp_status === "Attending" && promo.price_per_guest > 0 && invite?.payment_status !== "Paid" && (
+              <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-4">
+                <p className="font-body text-sm mb-3">
+                  <strong>Total due: ${(Math.max(0, Number(promo.price_per_guest) - Number(invite?.discount_amount || 0)) * (invite?.party_size || 1)).toFixed(0)}</strong>{" "}
+                  ({invite?.party_size || 1} × ${Math.max(0, Number(promo.price_per_guest) - Number(invite?.discount_amount || 0)).toFixed(0)} per guest)
+                </p>
+                <button
+                  onClick={payNow}
+                  disabled={paying}
+                  className="w-full py-3 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+                >
+                  {paying ? "Starting checkout..." : "Pay Now"}
+                </button>
+              </div>
+            )}
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               {!rsvpClosed && (
                 <button onClick={() => setSubmitted(false)} className="px-6 py-2.5 border border-border rounded-full font-body text-sm font-medium hover:bg-muted">
@@ -357,7 +408,7 @@ export default function EventAnnouncement() {
             <p className="font-body text-sm text-muted-foreground mb-5">{isInviteMode ? `Will you be attending ${promo.title}?` : `Let us know if you'll be attending ${promo.title}.`}</p>
             {promo.price_per_guest > 0 && (
               <p className="font-body text-sm bg-primary/5 border border-primary/20 rounded-xl p-3 mb-5">
-                Payment in full confirms your spot. After you RSVP, call <a href="tel:9012138085" className="text-primary font-semibold underline">901-213-8085</a> to arrange payment.
+                ${Number(promo.price_per_guest).toFixed(0)} per guest. RSVP below, then pay online to confirm your spot.
               </p>
             )}
 
