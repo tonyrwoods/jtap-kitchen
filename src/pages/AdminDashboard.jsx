@@ -32,6 +32,7 @@ import InviteUserPanel from "../components/admin/InviteUserPanel";
 import EndOfYearChecklistTab from "../components/admin/EndOfYearChecklistTab";
 import CareersTab from "../components/admin/CareersTab";
 import PromotionsTab from "../components/admin/PromotionsTab";
+import SocialPostsTab from "../components/admin/social/SocialPostsTab";
 import EventsTab from "../components/admin/EventsTab";
 import EventInquiriesTab from "../components/admin/EventInquiriesTab";
 import EventTalentTab from "../components/admin/EventTalentTab";
@@ -67,7 +68,7 @@ const TAB_GROUPS = [
   { label: "Reservations", tabs: ["Reservations", "Calendar", "Waitlist", "Event Waitlist", "Banquet Payments"] },
   { label: "Events", tabs: ["Ticketed Events", "Inquiries", "Talent", "Add-Ons"] },
   { label: "Guests", tabs: ["Guest Profiles", "NPS Feedback", "Gift Cards", "Feedback", "Scorecards", "Loyalty", "Referrals"] },
-  { label: "Marketing", tabs: ["Promotions", "Gallery", "Instagram", "LinkedIn", "SEO", "Event SEO", "GBP Posts", "Ads", "Email Marketing"] },
+  { label: "Marketing", tabs: ["Promotions", "Social Posts", "Gallery", "Instagram", "LinkedIn", "SEO", "Event SEO", "GBP Posts", "Ads", "Email Marketing"] },
   { label: "Team & Careers", tabs: ["Team Members", "Job Listings"] },
   { label: "Finance", tabs: ["P&L Summary", "Inventory", "Vendor Payments", "Reconciliation", "Audit Report", "Payment Events"] },
   { label: "Account", tabs: ["Profile"] },
@@ -989,6 +990,12 @@ export default function AdminDashboard() {
             {tab === "Promotions" && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <PromotionsTab />
+              </motion.div>
+            )}
+
+            {tab === "Social Posts" && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <SocialPostsTab />
               </motion.div>
             )}
 
