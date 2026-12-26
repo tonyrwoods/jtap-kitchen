@@ -9,6 +9,7 @@ const CATEGORY_COLORS = {
   "Wine Tasting": "bg-purple-100 text-purple-700",
   "Tasting Menu": "bg-amber-100 text-amber-700",
   "Holiday Dinner": "bg-red-100 text-red-700",
+  "Holiday Party": "bg-red-100 text-red-700",
   "Chef's Table": "bg-amber-100 text-amber-700",
   "Cooking Class": "bg-green-100 text-green-700",
   "Special Occasion": "bg-pink-100 text-pink-700",
@@ -21,10 +22,30 @@ export default function UpcomingEventsStrip() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    base44.entities.Event.filter({ is_published: true }, "date", 6)
-      .then((data) => {
-        const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
-        const upcoming = (Array.isArray(data) ? data : data.items || []).filter((e) => e.date >= today).slice(0, 3);
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+    Promise.all([
+      base44.entities.Event.filter({ is_published: true }, "date", 6),
+      base44.entities.EventPromotion.filter({ is_active: true }, "date", 6),
+    ])
+      .then(([eventData, promoData]) => {
+        const events = (Array.isArray(eventData) ? eventData : eventData.items || []).filter((e) => e.date >= today);
+        const promos = (Array.isArray(promoData) ? promoData : promoData.items || [])
+          .filter((p) => p.date >= today && p.share_slug)
+          .map((p) => ({
+            id: `p-${p.id}`,
+            title: p.title,
+            description: p.description,
+            event_type: p.event_type,
+            date: p.date,
+            time: p.time,
+            end_time: p.end_time,
+            image_url: p.banner_image_url,
+            price_per_guest: p.price_per_guest,
+            spots_available: null,
+            is_promo: true,
+            promo_slug: p.share_slug,
+          }));
+        const upcoming = [...events, ...promos].sort((a, b) => (a.date || "").localeCompare(b.date || "")).slice(0, 3);
         setEvents(upcoming);
       })
       .catch(() => setEvents([]))
@@ -53,7 +74,7 @@ export default function UpcomingEventsStrip() {
                 const dateObj = new Date(event.date + "T00:00:00");
                 const month = dateObj.toLocaleString("default", { month: "short" }).toUpperCase();
                 const day = dateObj.getDate();
-                const soldOut = event.spots_available <= 0;
+                const soldOut = !event.is_promo && event.spots_available <= 0;
                 return (
                   <motion.div
                     key={event.id}
@@ -62,7 +83,7 @@ export default function UpcomingEventsStrip() {
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, delay: i * 0.07 }}
                   >
-                    <Link to="/events" className="group block bg-card border border-border rounded-3xl overflow-hidden hover:shadow-xl transition-all duration-300 h-full">
+                    <Link to={event.is_promo ? `/event-announce/${event.promo_slug}` : "/events"} className="group block bg-card border border-border rounded-3xl overflow-hidden hover:shadow-xl transition-all duration-300 h-full">
                       <div className="relative h-44 overflow-hidden bg-muted">
                         {event.image_url ? (
                           <img src={event.image_url} alt={event.title} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -92,7 +113,7 @@ export default function UpcomingEventsStrip() {
                         </div>
                         <div className="flex items-center justify-between">
                           <span className={`font-body text-xs font-medium ${soldOut ? "text-muted-foreground" : "text-foreground/70"}`}>
-                            {soldOut ? "Sold out" : `${event.spots_available} spots left`}
+                            {event.is_promo ? "Space limited" : soldOut ? "Sold out" : `${event.spots_available} spots left`}
                           </span>
                           <span className="flex items-center gap-1 font-body text-xs text-primary font-semibold">
                             Details <ChevronRight className="w-3.5 h-3.5" />

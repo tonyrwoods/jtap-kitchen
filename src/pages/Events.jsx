@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import useSeoMeta from "../hooks/useSeoMeta";
 import { motion, AnimatePresence } from "framer-motion";
@@ -16,6 +17,7 @@ const CATEGORY_COLORS = {
   "Wine Tasting": "bg-purple-100 text-purple-700",
   "Tasting Menu": "bg-amber-100 text-amber-700",
   "Holiday Dinner": "bg-red-100 text-red-700",
+  "Holiday Party": "bg-red-100 text-red-700",
   "Chef's Table": "bg-amber-100 text-amber-700",
   "Cooking Class": "bg-green-100 text-green-700",
   "Special Occasion": "bg-pink-100 text-pink-700",
@@ -23,7 +25,7 @@ const CATEGORY_COLORS = {
 };
 
 function EventCard({ event, onBook, index }) {
-  const soldOut = event.spots_available <= 0;
+  const soldOut = !event.is_promo && event.spots_available <= 0;
   const dateObj = new Date(event.date + "T00:00:00");
   const month = dateObj.toLocaleString("default", { month: "short" }).toUpperCase();
   const day = dateObj.getDate();
@@ -69,12 +71,14 @@ function EventCard({ event, onBook, index }) {
         <div className="flex flex-wrap gap-x-5 gap-y-2 mb-4">
           <div className="flex items-center gap-1.5 text-muted-foreground">
             <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="font-body text-xs">{event.time} ({event.duration_minutes}m)</span>
+            <span className="font-body text-xs">{event.time}{event.end_time ? ` – ${event.end_time}` : event.duration_minutes ? ` (${event.duration_minutes}m)` : ""}</span>
           </div>
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Users className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="font-body text-xs" aria-live="polite">{soldOut ? "Sold out" : `${event.spots_available} spot${event.spots_available !== 1 ? "s" : ""} left`}</span>
-          </div>
+          {!event.is_promo && (
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <Users className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="font-body text-xs" aria-live="polite">{soldOut ? "Sold out" : `${event.spots_available} spot${event.spots_available !== 1 ? "s" : ""} left`}</span>
+            </div>
+          )}
           <div className="flex items-center gap-1.5 text-primary">
             <Ticket className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="font-body text-xs font-semibold">${Number(event.price_per_guest).toFixed(2)} / guest</span>
@@ -84,18 +88,27 @@ function EventCard({ event, onBook, index }) {
           <EventCountdown date={event.date} />
         </div>
 
-        <button
-          onClick={() => !soldOut && onBook(event)}
-          disabled={soldOut}
-          aria-label={`${soldOut ? "Sold out for" : "Book a spot for"} ${event.title} on ${new Date(event.date).toLocaleDateString()}`}
-          className={`w-full flex items-center justify-center gap-2 py-3 rounded-full font-body text-sm font-semibold transition-all duration-200 ${
-            soldOut
-              ? "bg-muted text-muted-foreground cursor-not-allowed"
-              : "bg-primary text-primary-foreground hover:opacity-90"
-          }`}
-        >
-          {soldOut ? "Sold Out" : "Book a Spot"} {!soldOut && <ChevronRight className="w-4 h-4" aria-hidden="true" />}
-        </button>
+        {event.is_promo ? (
+          <Link
+            to={`/event-announce/${event.promo_slug}`}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-full font-body text-sm font-semibold transition-all duration-200 bg-primary text-primary-foreground hover:opacity-90"
+          >
+            View & RSVP <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+        ) : (
+          <button
+            onClick={() => !soldOut && onBook(event)}
+            disabled={soldOut}
+            aria-label={`${soldOut ? "Sold out for" : "Book a spot for"} ${event.title} on ${new Date(event.date).toLocaleDateString()}`}
+            className={`w-full flex items-center justify-center gap-2 py-3 rounded-full font-body text-sm font-semibold transition-all duration-200 ${
+              soldOut
+                ? "bg-muted text-muted-foreground cursor-not-allowed"
+                : "bg-primary text-primary-foreground hover:opacity-90"
+            }`}
+          >
+            {soldOut ? "Sold Out" : "Book a Spot"} {!soldOut && <ChevronRight className="w-4 h-4" aria-hidden="true" />}
+          </button>
+        )}
       </div>
     </motion.div>
   );
@@ -116,12 +129,32 @@ export default function Events() {
   const [waitlistEvent, setWaitlistEvent] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
 
-  const EVENT_TYPES = ["All", "Wine Tasting", "Tasting Menu", "Holiday Dinner", "Chef's Table", "Cooking Class", "Special Occasion", "Other"];
+  const EVENT_TYPES = ["All", "Wine Tasting", "Tasting Menu", "Holiday Dinner", "Holiday Party", "Chef's Table", "Cooking Class", "Special Occasion", "Other"];
 
   useEffect(() => {
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
-    base44.entities.Event.filter({ is_published: true, date: { $gte: today } }, { sort: "date", limit: 100 }).then(page => {
-      setEvents(page.items || []);
+    Promise.all([
+      base44.entities.Event.filter({ is_published: true, date: { $gte: today } }, { sort: "date", limit: 100 }),
+      base44.entities.EventPromotion.filter({ is_active: true }, "date", 100),
+    ]).then(([page, promoData]) => {
+      const promos = (Array.isArray(promoData) ? promoData : promoData.items || [])
+        .filter((p) => p.date && p.date >= today && p.share_slug)
+        .map((p) => ({
+          id: `p-${p.id}`,
+          title: p.title,
+          description: p.subtitle || p.description,
+          event_type: p.event_type,
+          date: p.date,
+          time: p.time,
+          end_time: p.end_time,
+          image_url: p.banner_image_url,
+          price_per_guest: p.price_per_guest,
+          spots_available: null,
+          is_promo: true,
+          promo_slug: p.share_slug,
+        }));
+      const merged = [...(page.items || []), ...promos].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      setEvents(merged);
       setLoading(false);
     });
   }, []);
