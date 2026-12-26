@@ -72,6 +72,10 @@ export default function EventAnnouncement() {
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [paying, setPaying] = useState(false);
+  // Back from a completed Stripe checkout: the payment notice can land a few
+  // seconds after the guest does.
+  const returnedFromCheckout = new URLSearchParams(window.location.search).get("paid") === "1";
+  const [confirmTimedOut, setConfirmTimedOut] = useState(false);
 
   const payNow = async () => {
     if (!invite?.id) return;
@@ -119,6 +123,37 @@ export default function EventAnnouncement() {
         .finally(() => setLoading(false));
     }
   }, [slug, token]);
+
+  // Recheck until the payment is recorded. Capped at 10 checks to stay within
+  // the invite lookup's rate limit.
+  const awaitingPayment = returnedFromCheckout && !!token && !!invite && invite.payment_status !== "Paid";
+  useEffect(() => {
+    if (!awaitingPayment) return;
+    let cancelled = false;
+    let checks = 0;
+    let timer;
+    const check = async () => {
+      checks += 1;
+      try {
+        const res = await base44.functions.invoke("getEventInviteByToken", { token });
+        if (cancelled) return;
+        if (res.data?.invite?.payment_status === "Paid") {
+          setInvite(res.data.invite);
+          return;
+        }
+      } catch {
+        // Try again on the next check.
+      }
+      if (cancelled) return;
+      if (checks >= 10) setConfirmTimedOut(true);
+      else timer = setTimeout(check, 4000);
+    };
+    timer = setTimeout(check, 2000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [awaitingPayment, token]);
 
   // Dynamic social meta tags for rich link previews (Facebook, Instagram, iMessage, WhatsApp).
   useEffect(() => {
@@ -337,6 +372,20 @@ export default function EventAnnouncement() {
               <CalendarPlus className="w-4 h-4" /> Add to Calendar
             </button>
           </motion.div>
+        ) : awaitingPayment ? (
+          <div className="bg-card border border-border rounded-2xl p-8 text-center" role="status">
+            {!confirmTimedOut && (
+              <div className="w-10 h-10 border-4 border-slate-200 border-t-primary rounded-full animate-spin mx-auto mb-4" />
+            )}
+            <h2 className="font-heading text-2xl font-bold mb-2">
+              {confirmTimedOut ? "We're Still Confirming Your Payment" : "Confirming your payment…"}
+            </h2>
+            <p className="font-body text-muted-foreground">
+              {confirmTimedOut
+                ? "This is taking longer than usual. Please don't pay again. Your ticket email will arrive once the payment is confirmed. Questions? Call 901-213-8085."
+                : "This usually takes a few seconds. Please don't pay again."}
+            </p>
+          </div>
         ) : submitted ? (
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-card border border-border rounded-2xl p-8 text-center">
             <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${invite?.rsvp_status === "Waitlisted" ? "bg-amber-100" : "bg-green-100"}`}>

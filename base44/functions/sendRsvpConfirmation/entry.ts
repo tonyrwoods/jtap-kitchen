@@ -19,7 +19,12 @@ Deno.serve(async (req) => {
 
     if (event.type !== 'update') return Response.json({ skipped: true });
 
-    const invite = event.data;
+    // The workflow passes a snapshot from when the RSVP changed, so reload the
+    // invite to see whether the submit function has emailed the guest since.
+    const inviteId = event.data?.id;
+    const invite = inviteId
+      ? await base44.asServiceRole.entities.EventInvite.get(inviteId).catch(() => null)
+      : null;
     if (!invite || !invite.guest_email) {
       return Response.json({ error: 'Missing invite data' }, { status: 400 });
     }
@@ -31,7 +36,9 @@ Deno.serve(async (req) => {
 
     // The submit functions send this email directly and stamp the invite; this
     // workflow run is only a fallback, so a guest never gets two emails.
-    if (invite.rsvp_confirmation_sent_at) {
+    // Compared with the response time so a later change (such as a waitlist
+    // promotion) still gets its own email.
+    if (invite.rsvp_confirmation_sent_at && new Date(invite.rsvp_confirmation_sent_at) >= new Date(invite.rsvp_responded_at || 0)) {
       return Response.json({ skipped: true, reason: 'already sent' });
     }
 
