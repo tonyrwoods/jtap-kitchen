@@ -1,0 +1,42 @@
+{
+  "name": "One-Time NYE Final Post",
+  "description": "Temporary: run by hand once, then removed.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "schedule_mode": "one_time",
+      "one_time_date": "2027-12-01T18:00:00Z"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "one_time_nye_final_post",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "postNyeFinalOnce",
+            "args": {
+              "promotion_id": "6b2b107f18a71ab3b538a724",
+              "platforms": [
+                "facebook",
+                "instagram",
+                "linkedin"
+              ]
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Post once"
+          }
+        }
+      }
+    ]
+  }
+}
