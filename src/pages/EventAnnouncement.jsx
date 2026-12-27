@@ -72,6 +72,8 @@ export default function EventAnnouncement() {
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [paying, setPaying] = useState(false);
+  // undefined = still checking, null = signed out
+  const [signedInUser, setSignedInUser] = useState(undefined);
   // A tall flyer is cropped to a strip by the hero, so it is shown in full below.
   const [isTallFlyer, setIsTallFlyer] = useState(false);
   // Back from a completed Stripe checkout: the payment notice can land a few
@@ -79,11 +81,11 @@ export default function EventAnnouncement() {
   const returnedFromCheckout = new URLSearchParams(window.location.search).get("paid") === "1";
   const [confirmTimedOut, setConfirmTimedOut] = useState(false);
 
-  const payNow = async () => {
-    if (!invite?.id) return;
+  const startCheckout = async (inviteId) => {
+    if (!inviteId) return;
     setPaying(true);
     try {
-      const res = await base44.functions.invoke("create-event-rsvp-checkout", { invite_id: invite.id });
+      const res = await base44.functions.invoke("create-event-rsvp-checkout", { invite_id: inviteId });
       if (res.data?.redirectUrl) {
         window.location.href = res.data.redirectUrl;
         return;
@@ -94,6 +96,42 @@ export default function EventAnnouncement() {
     }
     setPaying(false);
   };
+  const payNow = () => startCheckout(invite?.id);
+
+  // Know whether the guest is signed in before they fill the form, so we can
+  // tell them up front (instead of bouncing them to login with no warning).
+  useEffect(() => {
+    base44.auth.me()
+      .then((u) => setSignedInUser(u || null))
+      .catch(() => setSignedInUser(null));
+  }, []);
+
+  // Keep what the guest typed across the sign-in redirect.
+  useEffect(() => {
+    if (token) return;
+    try {
+      const raw = sessionStorage.getItem("jtap-rsvp-draft");
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.slug !== slug) return;
+      setGuestName(d.guestName || "");
+      setGuestEmail(d.guestEmail || "");
+      setRsvpStatus(d.rsvpStatus || "");
+      setPartySize(d.partySize || 1);
+      setPlusOnes(d.plusOnes || "");
+      setDietary(d.dietary || "");
+      sessionStorage.removeItem("jtap-rsvp-draft");
+    } catch {
+      // ignore a bad draft
+    }
+  }, [slug, token]);
+
+  // Prefill name and email from the signed-in account.
+  useEffect(() => {
+    if (!signedInUser) return;
+    setGuestName((prev) => prev || signedInUser.full_name || "");
+    setGuestEmail((prev) => prev || signedInUser.email || "");
+  }, [signedInUser]);
 
   useEffect(() => {
     if (token) {
@@ -222,7 +260,18 @@ export default function EventAnnouncement() {
     }
     if (!isInviteMode) {
       const user = await requireAuthOrRedirect();
-      if (!user) return;
+      if (!user) {
+        // Coming back from sign-in: keep the guest's entries instead of
+        // making them retype everything.
+        try {
+          sessionStorage.setItem("jtap-rsvp-draft", JSON.stringify({
+            slug, guestName, guestEmail, rsvpStatus, partySize, plusOnes, dietary,
+          }));
+        } catch {
+          // storage unavailable — the guest just retypes
+        }
+        return;
+      }
     }
     setSubmitting(true);
     try {
@@ -239,9 +288,21 @@ export default function EventAnnouncement() {
         });
       }
       if (res.data?.success) {
-        setInvite(res.data.invite);
+        const savedInvite = res.data.invite;
+        setInvite(savedInvite);
         setSubmitted(true);
-        toast.success(res.data.waitlisted ? "You're on the waitlist" : (rsvpStatus === "Attending" ? "See you there!" : "Thanks for your response"));
+        if (
+          savedInvite?.rsvp_status === "Attending" &&
+          promo?.price_per_guest > 0 &&
+          savedInvite?.payment_status !== "Paid"
+        ) {
+          // Paid event: go straight to the payment screen instead of waiting
+          // for the guest to notice and tap "Pay Now".
+          toast.success("RSVP received — taking you to payment…");
+          await startCheckout(savedInvite.id);
+        } else {
+          toast.success(res.data.waitlisted ? "You're on the waitlist" : (rsvpStatus === "Attending" ? "See you there!" : "Thanks for your response"));
+        }
       } else {
         toast.error(res.data?.error || "Failed to submit RSVP");
       }
@@ -472,6 +533,11 @@ export default function EventAnnouncement() {
             {promo.price_per_guest > 0 && (
               <p className="font-body text-sm bg-primary/5 border border-primary/20 rounded-xl p-3 mb-5">
                 ${Number(promo.price_per_guest).toFixed(0)} per guest. RSVP below, then pay online to confirm your spot.
+              </p>
+            )}
+            {!isInviteMode && signedInUser === null && (
+              <p className="font-body text-sm bg-muted border border-border rounded-xl p-3 mb-5">
+                You'll sign in to save your RSVP. Your answers stay filled in when you come back, and paid tickets go straight to checkout.
               </p>
             )}
 
