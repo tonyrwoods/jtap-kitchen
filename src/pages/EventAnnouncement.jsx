@@ -72,6 +72,8 @@ export default function EventAnnouncement() {
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [paying, setPaying] = useState(false);
+  // A tall flyer is cropped to a strip by the hero, so it is shown in full below.
+  const [isTallFlyer, setIsTallFlyer] = useState(false);
   // Back from a completed Stripe checkout: the payment notice can land a few
   // seconds after the guest does.
   const returnedFromCheckout = new URLSearchParams(window.location.search).get("paid") === "1";
@@ -279,7 +281,12 @@ export default function EventAnnouncement() {
       {/* Hero / Banner */}
       <div className="relative h-64 md:h-80 overflow-hidden">
         {promo.banner_image_url ? (
-          <SmartImage src={promo.banner_image_url} alt={promo.title} imgClassName="w-full h-full object-cover" />
+          <SmartImage
+            src={promo.banner_image_url}
+            alt={isTallFlyer ? "" : promo.title}
+            imgClassName={`w-full h-full object-cover ${isTallFlyer ? "blur-xl scale-125" : ""}`}
+            onLoad={(e) => setIsTallFlyer(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth)}
+          />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-primary/30 to-foreground" />
         )}
@@ -332,6 +339,14 @@ export default function EventAnnouncement() {
             )}
           </div>
         </div>
+
+        {isTallFlyer && (
+          <SmartImage
+            src={promo.banner_image_url}
+            alt={`${promo.title} flyer`}
+            imgClassName="w-full max-w-md mx-auto h-auto rounded-2xl border border-border mb-8"
+          />
+        )}
 
         {/* Host message */}
         {promo.host_message && (
