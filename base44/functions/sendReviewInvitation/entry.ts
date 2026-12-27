@@ -95,6 +95,11 @@ Deno.serve(async (req) => {
       from_name: "JTAP Kitchen",
     });
 
+    // Stamp the reservation so the daily review text never asks this guest again.
+    await base44.asServiceRole.entities.Reservation.update(reservation.id, {
+      review_request_sent_at: new Date().toISOString(),
+    });
+
     // Optional text — only for a guest who opted in to texts on this
     // reservation and left a number. sendSms skips anyone who replied STOP.
     let texted = false;
