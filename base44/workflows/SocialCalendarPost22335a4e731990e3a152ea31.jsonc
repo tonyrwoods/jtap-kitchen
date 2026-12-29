@@ -1,0 +1,41 @@
+{
+  "name": "SocialCalendarPost22335a4e731990e3a152ea31",
+  "description": "Publish a scheduled Social Calendar post.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "one_time",
+      "cron_expression": null,
+      "one_time_date": "2027-01-03T17:58:36.938000Z",
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "namespace": "base44",
+      "name": "SocialCalendarPost22335a4e731990e3a152ea31",
+      "version": "1.0.0"
+    },
+    "do": [
+      {
+        "publish": {
+          "call": "publish_social_post",
+          "with": {
+            "scheduled_post_id": "22335a4e731990e3a152ea31",
+            "expected_scheduled_at": "2027-01-03T17:58:36.938000+00:00"
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}
