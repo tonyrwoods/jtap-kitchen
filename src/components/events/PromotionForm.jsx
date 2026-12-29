@@ -13,7 +13,7 @@ const EVENT_TYPES = [
 const EMPTY = {
   title: "", subtitle: "", description: "", event_type: "Birthday Party",
   date: "", time: "", end_time: "", location_label: "JTAP Kitchen — Memphis, TN",
-  rsvp_deadline: "", max_guests: 50, price_per_guest: 0, default_discount_amount: 0, host_name: "",
+  rsvp_deadline: "", rsvp_deadline_time: "", max_guests: 50, price_per_guest: 0, default_discount_amount: 0, host_name: "",
   host_message: "", invite_email_subject: "", banner_image_url: "", promo_video_url: "", is_active: true
 };
 
@@ -173,6 +173,10 @@ export default function PromotionForm({ promotion, onSave, onCancel }) {
             <div>
               <label className="font-body text-sm text-muted-foreground mb-1 block">RSVP Deadline</label>
               <input type="date" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" value={form.rsvp_deadline} onChange={(e) => set("rsvp_deadline", e.target.value)} />
+            </div>
+            <div>
+              <label className="font-body text-sm text-muted-foreground mb-1 block">RSVP Deadline Time (optional)</label>
+              <input type="time" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" value={form.rsvp_deadline_time || ""} onChange={(e) => set("rsvp_deadline_time", e.target.value)} />
             </div>
             <div>
               <label className="font-body text-sm text-muted-foreground mb-1 block">Max Guests</label>

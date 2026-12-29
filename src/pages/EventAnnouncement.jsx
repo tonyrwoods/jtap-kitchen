@@ -335,7 +335,10 @@ export default function EventAnnouncement() {
 
   const isInviteMode = !!token;
   const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
-  const rsvpClosed = !!promo.rsvp_deadline && todayStr > promo.rsvp_deadline;
+  const nowStr = new Date().toLocaleString("sv-SE", { timeZone: "America/Chicago" }).slice(0, 16);
+  // Optional cutoff time on the deadline day (HH:MM); blank = end of day.
+  const rsvpClosed = !!promo.rsvp_deadline && (todayStr > promo.rsvp_deadline ||
+    (!!promo.rsvp_deadline_time && nowStr >= `${promo.rsvp_deadline} ${promo.rsvp_deadline_time}`));
 
   return (
     <div className="min-h-screen bg-background pt-20">
@@ -427,7 +430,7 @@ export default function EventAnnouncement() {
 
         {promo.rsvp_deadline && (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-6 text-center">
-            <p className="font-body text-sm text-amber-800">Please RSVP by <strong>{formatDate(promo.rsvp_deadline)}</strong></p>
+            <p className="font-body text-sm text-amber-800">Please RSVP by <strong>{formatDate(promo.rsvp_deadline)}{promo.rsvp_deadline_time ? ` at ${formatTime(promo.rsvp_deadline_time)}` : ""}</strong></p>
           </div>
         )}
 

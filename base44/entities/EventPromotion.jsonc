@@ -65,6 +65,10 @@
       "type": "string",
       "title": "RSVP Deadline (YYYY-MM-DD)"
     },
+    "rsvp_deadline_time": {
+      "type": "string",
+      "title": "RSVP Deadline Time (HH:MM, Chicago time; blank = end of day)"
+    },
     "max_guests": {
       "type": "number",
       "title": "Max Guests (Capacity)",

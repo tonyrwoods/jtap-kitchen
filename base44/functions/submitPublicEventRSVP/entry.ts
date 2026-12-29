@@ -52,7 +52,10 @@ export default async function(req) {
     // RSVP deadline check (Chicago time, same as the page)
     if (promotion.rsvp_deadline) {
       const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
-      if (todayStr > promotion.rsvp_deadline) {
+      // Optional cutoff time on the deadline day (HH:MM); blank = end of day.
+      const nowStr = new Date().toLocaleString('sv-SE', { timeZone: 'America/Chicago' }).slice(0, 16);
+      const cutoffPassed = !!promotion.rsvp_deadline_time && nowStr >= `${promotion.rsvp_deadline} ${promotion.rsvp_deadline_time}`;
+      if (todayStr > promotion.rsvp_deadline || cutoffPassed) {
         return Response.json({ error: 'The RSVP deadline for this event has passed' }, { status: 400 });
       }
     }
