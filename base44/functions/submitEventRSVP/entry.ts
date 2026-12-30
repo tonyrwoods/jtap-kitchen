@@ -27,6 +27,9 @@ export default async function(req) {
 
     const promotions = await base44.asServiceRole.entities.EventPromotion.filter({ id: invite.promotion_id });
     const promotion = promotions[0];
+    if (promotion?.is_cancelled) {
+      return Response.json({ error: 'This event has been canceled.' }, { status: 400 });
+    }
 
     const size = rsvp_status === 'Attending' ? (parseInt(party_size) || 1) : 0;
 

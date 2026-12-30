@@ -333,6 +333,20 @@ export default function EventAnnouncement() {
     );
   }
 
+  if (promo.is_cancelled) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 pt-24">
+        <div className="text-center max-w-lg">
+          <CalendarClock className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <h1 className="font-heading text-3xl font-bold mb-3">This Event Has Been Canceled</h1>
+          <p className="font-body text-muted-foreground"><strong>{promo.title}</strong>, scheduled for {formatDate(promo.date)}, will not take place. RSVPs and payments are closed.</p>
+          <p className="font-body text-muted-foreground mt-3">Questions? Call 901-213-8085 or email info@jtapkitchen.com.</p>
+          <a href="/" className="inline-block mt-6 px-6 py-2.5 bg-primary text-primary-foreground rounded-full font-body text-sm font-semibold">Back to Home</a>
+        </div>
+      </div>
+    );
+  }
+
   const isInviteMode = !!token;
   const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
   const nowStr = new Date().toLocaleString("sv-SE", { timeZone: "America/Chicago" }).slice(0, 16);

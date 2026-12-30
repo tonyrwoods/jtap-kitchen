@@ -69,6 +69,11 @@
       "type": "string",
       "title": "RSVP Deadline Time (HH:MM, Chicago time; blank = end of day)"
     },
+    "is_cancelled": {
+      "type": "boolean",
+      "title": "Canceled (page shows a cancellation notice; no RSVPs or payments)",
+      "default": false
+    },
     "max_guests": {
       "type": "number",
       "title": "Max Guests (Capacity)",

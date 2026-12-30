@@ -45,6 +45,9 @@ export default async function(req) {
     if (!promotion) {
       return Response.json({ error: 'Event not found' }, { status: 404 });
     }
+    if (promotion.is_cancelled) {
+      return Response.json({ error: 'This event has been canceled.' }, { status: 400 });
+    }
     if (promotion.is_active === false) {
       return Response.json({ error: 'This event is no longer accepting RSVPs' }, { status: 400 });
     }

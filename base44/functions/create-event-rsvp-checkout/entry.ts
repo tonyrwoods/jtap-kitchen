@@ -50,6 +50,9 @@ export default async function (req: Request) {
     if (!promotion) {
       return Response.json({ error: "Event not found" }, { status: 404 });
     }
+    if (promotion.is_cancelled) {
+      return Response.json({ error: "This event has been canceled." }, { status: 400 });
+    }
 
     // Price comes from the promotion and the party size held on the invite,
     // never from the browser.
