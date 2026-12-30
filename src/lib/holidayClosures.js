@@ -43,7 +43,7 @@ function closuresFor(year) {
       closedThrough: christmas,
       reopen: addDays(christmas, 1),
     },
-    // Dec 31, 2026: closed to regular dining; the ticketed New Year's Eve party is on.
+    // Dec 31, 2026: closed to dining; the New Year's Eve party was canceled.
     ...(year === 2026
       ? [{
           key: "nye-2026",
@@ -88,7 +88,7 @@ const SEASON_ANNOUNCEMENTS = [
     until: new Date(2027, 0, 2), // stops the morning the restaurant reopens for brunch
     headline: "Happy holidays from JTAP Kitchen!",
     detail:
-      "We are closed Thursday, December 24 and Friday, December 25, and reopen for brunch on Saturday, December 26. On Thursday, December 31 we are closed for regular dining but open for our ticketed New Year's Eve Party, 7 PM to 1 AM. We are closed Friday, January 1, and reopen for brunch on Saturday, January 2, 2027. Replies may be slower from Monday, December 28 through Thursday, December 31. If you have reached out, we have your message and will follow up soon. Wishing you and your family a wonderful holiday season!",
+      "We are closed Thursday, December 24 and Friday, December 25, and reopen for brunch on Saturday, December 26. Our New Year's Eve Party on Thursday, December 31 has been canceled, and we are closed for dining that day. We are closed Friday, January 1, and reopen for brunch on Saturday, January 2, 2027. Replies may be slower from Monday, December 28 through Thursday, December 31. If you have reached out, we have your message and will follow up soon. Wishing you and your family a wonderful holiday season!",
   },
 ];
 
