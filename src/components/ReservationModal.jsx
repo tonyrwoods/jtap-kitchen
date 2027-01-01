@@ -9,6 +9,7 @@ import LargePartyPaymentCard from "@/components/reservations/LargePartyPaymentCa
 import ConsentLinks from "@/components/ConsentLinks";
 import SmsOptInField from "@/components/SmsOptInField";
 import { getHolidayClosureForDate } from "@/lib/holidayClosures";
+import { saveReservationDraft, takeReservationDraft, clearReservationDraft } from "@/lib/reservationDraft";
 
 const BRUNCH_SLOTS = [
   "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM",
@@ -138,9 +139,44 @@ export default function ReservationModal({ open, onClose, prefill }) {
   const [submitted, setSubmitted] = useState(false);
   const [depositOffer, setDepositOffer] = useState(null);
   const [largeParty, setLargeParty] = useState(null);
+  // undefined = still checking, null = signed out
+  const [signedInUser, setSignedInUser] = useState(undefined);
 
   useEffect(() => {
-    if (open && prefill) {
+    base44.auth.me().then((u) => setSignedInUser(u || null)).catch(() => setSignedInUser(null));
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    // Back from sign-in: put the guest back on the last step with everything
+    // they entered still filled in (no reservation has been created yet).
+    const d = takeReservationDraft("home");
+    if (d && d.date) {
+      const restoredDate = new Date(d.date + "T12:00:00");
+      setDate(restoredDate);
+      setTime(d.time || null);
+      setParty(d.party || 2);
+      setName(d.name || "");
+      setEmail(d.email || "");
+      setPhone(d.phone || "");
+      setSpecial(d.special || "");
+      // Text message consent is never carried over.
+      setSmsOptIn(false);
+      setStep(2);
+      // The restored time may have been taken while the guest was signing in.
+      base44.functions.invoke("getReservationAvailability", { date: d.date, party_size: d.party || 2 })
+        .then((res) => {
+          const slot = (res?.data?.slots || []).find((s) => s.time === d.time);
+          if (slot && slot.available === false) {
+            setTime(null);
+            setStep(1);
+            toast.error(`${d.time} is no longer available. Please choose another time.`);
+          }
+        })
+        .catch(() => {});
+      return;
+    }
+    if (prefill) {
       setDate(prefill.date ? new Date(prefill.date + "T12:00:00") : null);
       setTime(prefill.time || null);
       setParty(prefill.party_size || 2);
@@ -158,6 +194,10 @@ export default function ReservationModal({ open, onClose, prefill }) {
     // Reservations require a signed-in account. Redirect unauthenticated
     // guests to login (returning here) instead of letting the submit silently
     // 401 — otherwise they abandon the flow and fall back to emailing.
+    const dateStr = date?.toISOString().split("T")[0];
+    if (!(await base44.auth.isAuthenticated())) {
+      saveReservationDraft("home", { date: dateStr, time, party, name, email, phone, special });
+    }
     const user = await requireAuthOrRedirect();
     if (!user) return;
     try {
@@ -172,6 +212,7 @@ export default function ReservationModal({ open, onClose, prefill }) {
         sms_opt_in: Boolean(phone.trim()) && smsOptIn,
       });
       if (res.data?.success) {
+        clearReservationDraft();
         setDepositOffer(
           res.data.deposit_available
             ? { id: res.data.reservation?.id, perGuest: res.data.deposit_per_guest, amount: res.data.deposit_amount }
@@ -197,6 +238,7 @@ export default function ReservationModal({ open, onClose, prefill }) {
   };
 
   const handleClose = () => {
+    clearReservationDraft();
     onClose();
     setTimeout(() => {
       setStep(1); setDate(null); setTime(null); setParty(2);
@@ -259,6 +301,11 @@ export default function ReservationModal({ open, onClose, prefill }) {
 
             {/* Content */}
             <div className="flex-1 overflow-y-auto px-7 py-6">
+              {!submitted && signedInUser === null && (
+                <p className="font-body text-xs bg-muted border border-border rounded-xl p-3 mb-5 text-muted-foreground">
+                  You'll sign in to confirm your reservation. Everything you enter is saved, so you'll come back to the last step with your details filled in.
+                </p>
+              )}
               <AnimatePresence mode="wait">
                 {submitted ? (
                   <motion.div

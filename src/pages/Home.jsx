@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useSeoMeta from "../hooks/useSeoMeta";
+import { hasReservationDraft } from "../lib/reservationDraft";
 import HeroSection from "../components/HeroSection";
 import GrandOpeningCountdown from "../components/GrandOpeningCountdown";
 import GallerySectionCMS from "../components/GallerySectionCMS";
@@ -36,6 +37,12 @@ export default function Home() {
   useSeoMeta("home");
   const [modalOpen, setModalOpen] = useState(false);
   const [prefill, setPrefill] = useState(null);
+
+  // Back from sign-in: reopen the reservation panel so the guest's saved
+  // details are waiting for them.
+  useEffect(() => {
+    if (hasReservationDraft("home")) setModalOpen(true);
+  }, []);
 
   const handleBook = (data) => {
     setPrefill(data);

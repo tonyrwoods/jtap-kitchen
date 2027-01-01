@@ -14,6 +14,7 @@ import { trackPixel } from "@/lib/metaPixel";
 import Tagline from "@/components/Tagline";
 import SmsOptInField from "@/components/SmsOptInField";
 import { getHolidayClosureForDate } from "@/lib/holidayClosures";
+import { saveReservationDraft, takeReservationDraft, clearReservationDraft } from "@/lib/reservationDraft";
 
 const BRUNCH_SLOTS = [
   "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM",
@@ -158,6 +159,42 @@ export default function BookTable() {
   const [largeParty, setLargeParty] = useState(null);
   const [availability, setAvailability] = useState({}); // time -> { remaining, available }
   const [availLoading, setAvailLoading] = useState(false);
+  // undefined = still checking, null = signed out
+  const [signedInUser, setSignedInUser] = useState(undefined);
+
+  useEffect(() => {
+    base44.auth.me().then((u) => setSignedInUser(u || null)).catch(() => setSignedInUser(null));
+  }, []);
+
+  // Back from sign-in: put the guest back on the last step with everything
+  // they entered still filled in (no reservation has been created yet).
+  useEffect(() => {
+    const d = takeReservationDraft("book");
+    if (!d || !d.date) return;
+    const restoredDate = new Date(d.date + "T12:00:00");
+    if (isNaN(restoredDate) || slotsForDate(restoredDate).length === 0) return;
+    setDate(restoredDate);
+    setTime(d.time && slotsForDate(restoredDate).includes(d.time) ? d.time : null);
+    setParty(d.party || 2);
+    setName(d.name || "");
+    setEmail(d.email || "");
+    setPhone(d.phone || "");
+    setSpecial(d.special || "");
+    // Text message consent is never carried over.
+    setSmsOptIn(false);
+    setStep(d.time && slotsForDate(restoredDate).includes(d.time) ? 2 : 1);
+  }, []);
+
+  // The restored time may have been taken while the guest was signing in.
+  useEffect(() => {
+    if (!time || availLoading) return;
+    const a = availability[time];
+    if (a && a.available === false) {
+      setTime(null);
+      setStep(1);
+      toast.error(`${time} is no longer available. Please choose another time.`);
+    }
+  }, [availability, availLoading, time]);
 
   const canNext1 = date && time;
   const canNext2 = name.trim() && email.trim();
@@ -193,11 +230,14 @@ export default function BookTable() {
       toast.error("Reservations open August 12, 2026. Please select a date on or after that.");
       return;
     }
+    const dateStr = date.toISOString().split("T")[0];
+    if (!(await base44.auth.isAuthenticated())) {
+      saveReservationDraft("book", { date: dateStr, time, party, name, email, phone, special });
+    }
     const user = await requireAuthOrRedirect();
     if (!user) return;
     setLoading(true);
     try {
-      const dateStr = date.toISOString().split("T")[0];
       const res = await base44.functions.invoke("submitReservation", {
         guest_name: name,
         email,
@@ -209,6 +249,7 @@ export default function BookTable() {
         sms_opt_in: Boolean(phone.trim()) && smsOptIn,
       });
       if (res.data?.success) {
+        clearReservationDraft();
         setReservationToken(res.data.reservation.confirm_token);
         setReservationId(res.data.reservation.id);
         setDepositOffer(
@@ -238,6 +279,7 @@ export default function BookTable() {
   };
 
   const reset = () => {
+    clearReservationDraft();
     setStep(1); setDate(null); setTime(null); setParty(2);
     setName(""); setEmail(""); setPhone(""); setSpecial(""); setSmsOptIn(false); setSubmitted(false);
     setReservationToken(null); setReservationId(null);
@@ -263,6 +305,11 @@ export default function BookTable() {
       {/* Form */}
       <div className="max-w-2xl mx-auto px-6 py-12">
         <DepositPolicyNote />
+        {!submitted && signedInUser === null && (
+          <p className="font-body text-sm bg-muted border border-border rounded-xl p-3 mb-6 text-muted-foreground">
+            You'll sign in to confirm your reservation. Everything you enter is saved, so you'll come back to the last step with your details filled in.
+          </p>
+        )}
         <AnimatePresence mode="wait">
           {submitted ? (
             <motion.div
