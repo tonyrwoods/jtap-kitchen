@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { motion } from "framer-motion";
 import { CalendarDays, Clock, ChevronRight } from "lucide-react";
 import EventCardSkeleton from "./EventCardSkeleton";
+import { isPromoListed, promoDayBadge } from "@/lib/promoDates";
 
 const CATEGORY_COLORS = {
   "Wine Tasting": "bg-purple-100 text-purple-700",
@@ -30,13 +31,14 @@ export default function UpcomingEventsStrip() {
       .then(([eventData, promoData]) => {
         const events = (Array.isArray(eventData) ? eventData : eventData.items || []).filter((e) => e.date >= today);
         const promos = (Array.isArray(promoData) ? promoData : promoData.items || [])
-          .filter((p) => p.date >= today && p.share_slug && (!p.rsvp_deadline || p.rsvp_deadline >= today))
+          .filter((p) => isPromoListed(p, today) && p.share_slug && (!p.rsvp_deadline || p.rsvp_deadline >= today))
           .map((p) => ({
             id: `p-${p.id}`,
             title: p.title,
             description: p.description,
             event_type: p.event_type,
             date: p.date,
+            end_date: p.end_date || null,
             time: p.time,
             end_time: p.end_time,
             image_url: p.banner_image_url,
@@ -73,7 +75,7 @@ export default function UpcomingEventsStrip() {
             : events.map((event, i) => {
                 const dateObj = new Date(event.date + "T00:00:00");
                 const month = dateObj.toLocaleString("default", { month: "short" }).toUpperCase();
-                const day = dateObj.getDate();
+                const day = promoDayBadge(event);
                 const soldOut = !event.is_promo && event.spots_available <= 0;
                 return (
                   <motion.div

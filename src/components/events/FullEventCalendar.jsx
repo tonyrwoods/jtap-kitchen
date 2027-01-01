@@ -48,7 +48,9 @@ export default function FullEventCalendar({ items, selectedDate, onDaySelect }) 
 
   const itemsForDay = (date) => {
     const dateStr = format(date, "yyyy-MM-dd");
-    return items.filter((i) => i.date === dateStr).sort(sortByTime);
+    return items
+      .filter((i) => (i.kind === "promo" && i.end_date ? i.date <= dateStr && dateStr <= i.end_date : i.date === dateStr))
+      .sort(sortByTime);
   };
 
   return (

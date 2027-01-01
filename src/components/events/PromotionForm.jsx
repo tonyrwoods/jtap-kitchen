@@ -12,7 +12,7 @@ const EVENT_TYPES = [
 
 const EMPTY = {
   title: "", subtitle: "", description: "", event_type: "Birthday Party",
-  date: "", time: "", end_time: "", location_label: "JTAP Kitchen — Memphis, TN",
+  date: "", end_date: "", time: "", end_time: "", location_label: "JTAP Kitchen — Memphis, TN",
   rsvp_deadline: "", rsvp_deadline_time: "", max_guests: 50, price_per_guest: 0, default_discount_amount: 0, host_name: "",
   host_message: "", invite_email_subject: "", banner_image_url: "", promo_video_url: "", is_active: true
 };
@@ -102,6 +102,10 @@ export default function PromotionForm({ promotion, onSave, onCancel }) {
       toast.error("Title, date, and host name are required");
       return;
     }
+    if (form.end_date && form.end_date < form.date) {
+      toast.error("End date can't be before the event date");
+      return;
+    }
     setSaving(true);
     try {
       const data = { ...form, max_guests: parseInt(form.max_guests) || 0, price_per_guest: parseFloat(form.price_per_guest) || 0, default_discount_amount: parseFloat(form.default_discount_amount) || 0 };
@@ -161,6 +165,10 @@ export default function PromotionForm({ promotion, onSave, onCancel }) {
             <div>
               <label className="font-body text-sm text-muted-foreground mb-1 block">Event Date *</label>
               <input type="date" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" value={form.date} onChange={(e) => set("date", e.target.value)} required />
+            </div>
+            <div>
+              <label className="font-body text-sm text-muted-foreground mb-1 block">End Date (optional — multi-day)</label>
+              <input type="date" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" value={form.end_date || ""} min={form.date || undefined} onChange={(e) => set("end_date", e.target.value)} />
             </div>
             <div>
               <label className="font-body text-sm text-muted-foreground mb-1 block">Start Time</label>

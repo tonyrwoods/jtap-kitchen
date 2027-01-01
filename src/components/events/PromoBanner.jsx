@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Link } from "react-router-dom";
 import { Megaphone, ChevronRight } from "lucide-react";
+import { isPromoListed } from "@/lib/promoDates";
 
 export default function PromoBanner() {
   const [promos, setPromos] = useState([]);
@@ -10,8 +11,8 @@ export default function PromoBanner() {
   useEffect(() => {
     base44.entities.EventPromotion.filter({ is_active: true }, "date", 5)
       .then((data) => {
-        const today = new Date().toISOString().split("T")[0];
-        setPromos(data.filter((p) => p.date >= today));
+        const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+        setPromos(data.filter((p) => isPromoListed(p, today)));
         setLoading(false);
       })
       .catch(() => setLoading(false));

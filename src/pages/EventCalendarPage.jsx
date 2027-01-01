@@ -4,6 +4,7 @@ import useSeoMeta from "../hooks/useSeoMeta";
 import { motion } from "framer-motion";
 import { CalendarDays, Clock, MapPin, Ticket, Users, ChevronRight, PartyPopper } from "lucide-react";
 import FullEventCalendar, { categoryFor } from "../components/events/FullEventCalendar";
+import { isPromoListed, promoRunsOn, formatPromoDateRange } from "@/lib/promoDates";
 
 function formatTime(time) {
   if (!time) return "";
@@ -37,6 +38,11 @@ function EventDetailCard({ item }) {
         </div>
         <h4 className="font-heading text-lg font-semibold mb-2">{item.title}</h4>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {item.date_range && (
+            <span className="inline-flex items-center gap-1">
+              <CalendarDays className="w-3 h-3" /> {item.date_range}
+            </span>
+          )}
           {item.time && (
             <span className="inline-flex items-center gap-1">
               <Clock className="w-3 h-3" /> {formatTime(item.time)}{item.end_time ? ` – ${formatTime(item.end_time)}` : ""}
@@ -123,12 +129,14 @@ export default function EventCalendarPage() {
               url: "/events",
             })),
           ...promos
-            .filter((p) => p.date && p.date >= today && (!p.rsvp_deadline || p.rsvp_deadline >= today))
+            .filter((p) => p.date && isPromoListed(p, today) && (!p.rsvp_deadline || p.rsvp_deadline >= today))
             .map((p) => ({
               id: `p-${p.id}`,
               kind: "promo",
               title: p.title,
               date: p.date,
+              end_date: p.end_date || null,
+              date_range: formatPromoDateRange(p),
               time: p.time,
               end_time: p.end_time,
               type: p.event_type,
@@ -160,7 +168,7 @@ export default function EventCalendarPage() {
 
   const selectedStr = selectedDate ? new Date(selectedDate).toISOString().split("T")[0] : null;
   const dayItems = selectedStr
-    ? filteredItems.filter((i) => i.date === selectedStr).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"))
+    ? filteredItems.filter((i) => (i.kind === "promo" ? promoRunsOn(i, selectedStr) : i.date === selectedStr)).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"))
     : [];
 
   const selectedLabel = selectedDate

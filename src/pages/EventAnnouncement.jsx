@@ -8,6 +8,7 @@ import { CalendarDays, Clock, MapPin, Users, Ticket, CheckCircle2, PartyPopper, 
 import SmartImage from "@/components/SmartImage";
 import ScorecardSummary from "@/components/scorecards/ScorecardSummary";
 import { buildEventIcs, downloadIcs } from "@/lib/buildEventIcs";
+import { formatPromoDateRange } from "@/lib/promoDates";
 
 function formatDate(dateStr) {
   if (!dateStr) return "";
@@ -385,7 +386,7 @@ export default function EventAnnouncement() {
             <div className="bg-card border border-border rounded-xl p-3 text-center">
               <CalendarDays className="w-5 h-5 text-primary mx-auto mb-1" />
               <p className="font-body text-xs text-muted-foreground">Date</p>
-              <p className="font-body text-sm font-semibold">{formatDate(promo.date)}</p>
+              <p className="font-body text-sm font-semibold">{formatPromoDateRange(promo)}</p>
             </div>
           )}
           {promo.time && (

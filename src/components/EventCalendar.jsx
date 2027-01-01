@@ -2,8 +2,12 @@ import { useState } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay, addMonths, subMonths } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "framer-motion";
+import { promoRunsOn } from "@/lib/promoDates";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// A multi-day promotion shows on every day it runs; everything else on its day.
+const runsOn = (e, dateStr) => (e.is_promo ? promoRunsOn(e, dateStr) : e.date === dateStr);
 
 export default function EventCalendar({ events, onDateSelect, selectedDate }) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -16,12 +20,12 @@ export default function EventCalendar({ events, onDateSelect, selectedDate }) {
 
   const hasEvent = (date) => {
     const dateStr = format(date, "yyyy-MM-dd");
-    return events.some(e => e.date === dateStr);
+    return events.some(e => runsOn(e, dateStr));
   };
 
   const getEventsForDate = (date) => {
     const dateStr = format(date, "yyyy-MM-dd");
-    return events.filter(e => e.date === dateStr);
+    return events.filter(e => runsOn(e, dateStr));
   };
 
   return (

@@ -12,6 +12,7 @@ import WaitlistConfirmationModal from "../components/WaitlistConfirmationModal";
 import PromoBanner from "../components/events/PromoBanner";
 import { trackPixel } from "@/lib/metaPixel";
 import Tagline from "@/components/Tagline";
+import { isPromoListed, promoDayBadge, promoRunsOn } from "@/lib/promoDates";
 
 const CATEGORY_COLORS = {
   "Wine Tasting": "bg-purple-100 text-purple-700",
@@ -28,7 +29,7 @@ function EventCard({ event, onBook, index }) {
   const soldOut = !event.is_promo && event.spots_available <= 0;
   const dateObj = new Date(event.date + "T00:00:00");
   const month = dateObj.toLocaleString("default", { month: "short" }).toUpperCase();
-  const day = dateObj.getDate();
+  const day = promoDayBadge(event);
 
   return (
     <motion.div
@@ -138,13 +139,14 @@ export default function Events() {
       base44.entities.EventPromotion.filter({ is_active: true }, "date", 100),
     ]).then(([page, promoData]) => {
       const promos = (Array.isArray(promoData) ? promoData : promoData.items || [])
-        .filter((p) => p.date && p.date >= today && p.share_slug && (!p.rsvp_deadline || p.rsvp_deadline >= today))
+        .filter((p) => p.date && isPromoListed(p, today) && p.share_slug && (!p.rsvp_deadline || p.rsvp_deadline >= today))
         .map((p) => ({
           id: `p-${p.id}`,
           title: p.title,
           description: p.subtitle || p.description,
           event_type: p.event_type,
           date: p.date,
+          end_date: p.end_date || null,
           time: p.time,
           end_time: p.end_time,
           image_url: p.banner_image_url,
@@ -165,7 +167,10 @@ export default function Events() {
 
   const filtered = filter === "All" ? events : events.filter(e => e.event_type === filter);
   const dateFiltered = selectedDate 
-    ? filtered.filter(e => e.date === selectedDate.toISOString().split("T")[0])
+    ? filtered.filter(e => {
+        const dateStr = selectedDate.toISOString().split("T")[0];
+        return e.is_promo ? promoRunsOn(e, dateStr) : e.date === dateStr;
+      })
     : filtered;
   const searchFiltered = dateFiltered.filter(e =>
     e.title.toLowerCase().includes(search.toLowerCase()) ||

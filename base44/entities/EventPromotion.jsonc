@@ -48,6 +48,10 @@
       "type": "string",
       "title": "Event Date (YYYY-MM-DD)"
     },
+    "end_date": {
+      "type": "string",
+      "title": "End Date (YYYY-MM-DD, optional \u2014 last day of a multi-day promotion)"
+    },
     "time": {
       "type": "string",
       "title": "Start Time (HH:MM)"
